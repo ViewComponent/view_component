@@ -100,9 +100,9 @@ npm run herb:format:check
 
 Herb enables every available lint rule, fails on findings of any severity, and formats templates with two-space indentation and Tailwind class sorting. CI checks the full template set, not just changed files. Package versions are pinned; review newly introduced rules when updating them.
 
-The shared `.herb.yml` covers HTML templates, variants, formatless ERB fixtures, and generator templates. Text and CSS templates and Jekyll's Liquid page are excluded. Herb's file-based tools don't discover inline ERB in Ruby source. Standard checks Ruby files, and ERB Lint runs only RuboCop for Ruby embedded in template files.
+The shared `.herb.yml` covers HTML templates, variants, and formatless ERB fixtures. All `.tt` generator templates, text and CSS templates, and Jekyll's Liquid page are excluded. Herb's file-based tools don't discover inline ERB in Ruby source. Standard checks Ruby files, and ERB Lint runs only RuboCop for Ruby embedded in template files.
 
-Exceptions in `.herb.yml` name individual files and explain the behavior being preserved. Formatting exceptions preserve generated Markdown, Thor's attribute placeholders, and fixtures with exact output or allocation assertions. Keep exceptions limited to compatibility fixtures, generator syntax, or unsupported ViewComponent patterns.
+Exceptions in `.herb.yml` name individual files and explain the behavior being preserved. Formatting exceptions preserve generated Markdown and fixtures with exact output or allocation assertions. Keep exceptions limited to compatibility fixtures or unsupported ViewComponent patterns.
 
 The formatter is experimental. Review its output and run the relevant rendering and generator tests after formatting.
 

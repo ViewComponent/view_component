@@ -4,8 +4,8 @@ framework: actionview
 files:
   include:
     - "**/*.erb"
-    - "**/*.html.erb.tt"
   exclude:
+    - "**/*.tt"
     - "**/*.text.erb"
     - "**/*.json.erb"
     - "**/*.css.erb"
@@ -44,11 +44,6 @@ linter:
       exclude:
         # Slot setters register content without emitting their return value.
         - "performance/components/slots_wrapper_component.html.erb"
-    erb-no-output-in-attribute-position:
-      exclude:
-        # Thor expands these attributes before the generated template is rendered.
-        - "lib/generators/view_component/erb/templates/component.html.erb.tt"
-        - "lib/generators/view_component/tailwindcss/templates/component.html.erb.tt"
     erb-strict-locals-required:
       exclude:
         # Object rendering supplies implicit locals to this compatibility fixture.
@@ -77,9 +72,6 @@ formatter:
   indentStyle: space
   maxLineLength: 80
   exclude:
-    # Formatting the Thor placeholders changes whitespace in generated output.
-    - "lib/generators/view_component/erb/templates/component.html.erb.tt"
-    - "lib/generators/view_component/tailwindcss/templates/component.html.erb.tt"
     # This template emits Markdown, where indentation and line breaks are syntax.
     - "lib/docs/docs_builder_component.html.erb"
     # Preserve the compiled Ruby used by exact allocation assertions.
