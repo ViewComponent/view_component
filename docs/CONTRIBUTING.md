@@ -96,7 +96,8 @@ Run `script/format --in-place` to format tracked Ruby files, including Gemfiles 
 Stage new files first, or format them directly with `rubyfmt --in-place path/to/file.rb`.
 Run `script/format --check` to check formatting without changing files.
 
-Run `bundle exec rubocop` for compatible Standard lint rules and Ruby examples in Markdown.
+Run `bundle exec standardrb -r rubocop-md` for Standard lint rules and Ruby examples in Markdown.
+Standard skips layout and syntax-style checks that conflict with rubyfmt.
 Run `bundle exec erb_lint --lint-all` for ERB linting.
 
 ### Running tests for a specific version of Rails

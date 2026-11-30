@@ -1,0 +1,7 @@
+ruby_version: 3.2
+ignore:
+  - 'docs/CHANGELOG.md'
+  - '**/*':
+      - Layout
+      - Style/LineEndConcatenation
+      - Style/MethodCallWithoutArgsParentheses
