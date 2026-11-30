@@ -15,10 +15,13 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
     @directory = Dir.mktmpdir("view-component-dependencies-")
     FileUtils.mkdir_p(File.join(@directory, "gemfiles"))
     rake = Gem::Specification.find_by_name("rake")
-    write("gemfiles/rails_main_head.gemfile", <<~RUBY)
-      source "https://rubygems.org"
-      gem "rake", "= #{rake.version}"
-    RUBY
+    write(
+      "gemfiles/rails_main_head.gemfile",
+      <<~RUBY
+        source "https://rubygems.org"
+        gem "rake", "= #{rake.version}"
+      RUBY
+    )
     @lockfile = <<~LOCK
       GEM
         remote: https://rubygems.org/
@@ -36,14 +39,17 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
     LOCK
     checksums = "CHECKSUMS\n  rake (#{rake.version})\n\n"
     write(LOCKFILE, @lockfile.sub("BUNDLED WITH", "#{checksums}BUNDLED WITH"))
-    write("mocks.bash", <<~BASH)
-      bundle() {
-        if [ "$1" = lock ]; then
-          return "${UPDATE_STATUS:-0}"
-        fi
-        "$RUBY_EXECUTABLE" "$BUNDLE_EXECUTABLE" "$@" --local
-      }
-    BASH
+    write(
+      "mocks.bash",
+      <<~BASH
+        bundle() {
+          if [ "$1" = lock ]; then
+            return "${UPDATE_STATUS:-0}"
+          fi
+          "$RUBY_EXECUTABLE" "$BUNDLE_EXECUTABLE" "$@" --local
+        }
+      BASH
+    )
     @environment = {
       "BASH_ENV" => File.join(@directory, "mocks.bash"),
       "RUBY_EXECUTABLE" => RbConfig.ruby,
@@ -62,9 +68,9 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
   def test_removes_existing_checksums_and_passes_a_frozen_install
     stdout, stderr, status = run_step
 
-    assert status.success?, "#{stdout}\n#{stderr}"
-    assert_equal @lockfile, File.read(File.join(@directory, LOCKFILE))
-    assert_includes stdout, "Bundle complete!"
+    assert(status.success?, "#{stdout}\n#{stderr}")
+    assert_equal(@lockfile, File.read(File.join(@directory, LOCKFILE)))
+    assert_includes(stdout, "Bundle complete!")
   end
 
   def test_lockfiles_without_checksums_are_unchanged
@@ -72,8 +78,8 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
 
     stdout, stderr, status = run_step
 
-    assert status.success?, "#{stdout}\n#{stderr}"
-    assert_equal @lockfile, File.read(File.join(@directory, LOCKFILE))
+    assert(status.success?, "#{stdout}\n#{stderr}")
+    assert_equal(@lockfile, File.read(File.join(@directory, LOCKFILE)))
   end
 
   def test_update_errors_stop_before_rewriting_the_lockfile
@@ -81,8 +87,8 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
 
     _stdout, _stderr, status = run_step("UPDATE_STATUS" => "42")
 
-    assert_equal 42, status.exitstatus
-    assert_equal original, File.read(File.join(@directory, LOCKFILE))
+    assert_equal(42, status.exitstatus)
+    assert_equal(original, File.read(File.join(@directory, LOCKFILE)))
   end
 
   def test_frozen_install_errors_fail_the_update
@@ -90,14 +96,16 @@ class UpdateDependenciesWorkflowTest < Minitest::Test
 
     _stdout, stderr, status = run_step
 
-    refute status.success?
-    assert_includes stderr, "frozen mode"
+    refute(status.success?)
+    assert_includes(stderr, "frozen mode")
   end
 
   private
 
   def run_step(env = {})
-    step = WORKFLOW.fetch("jobs").fetch("update").fetch("steps").find { |entry| entry["name"] == "Update Ruby head dependencies" }
+    step = WORKFLOW.fetch("jobs").fetch("update").fetch("steps").find { |entry|
+      entry["name"] == "Update Ruby head dependencies"
+    }
     Open3.capture3(@environment.merge(env), "bash", "-e", "-o", "pipefail", "-c", step.fetch("run"), chdir: @directory)
   end
 

@@ -16,12 +16,12 @@ class SecurityPreviewTemplatePocTest < ActionDispatch::IntegrationTest
   def test_preview_route_cannot_invoke_inherited_render_with_template
     # `render_with_template` is inherited from ViewComponent::Preview, not
     # explicitly defined as an example on MyComponentPreview.
-    refute_includes MyComponentPreview.examples, "render_with_template"
+    refute_includes(MyComponentPreview.examples, "render_with_template")
 
     # Before the fix, this request would succeed (200) and render internal/secret
     # with attacker-controlled locals and request params. After the fix it raises
     # ActionNotFound, which the framework maps to a 404 in production.
-    assert_raises AbstractController::ActionNotFound do
+    assert_raises(AbstractController::ActionNotFound) do
       get(
         "/rails/view_components/my_component/render_with_template",
         params: {

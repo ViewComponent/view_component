@@ -5,11 +5,13 @@
 class ActionListComponent < ViewComponent::Base
   renders_many :items, MenuItemComponent
 
-  erb_template <<~ERB
-    <ul class="action-list">
-      <% items.each do |item| %>
-        <%= item %>
-      <% end %>
-    </ul>
-  ERB
+  erb_template(
+    <<~ERB
+      <ul class="action-list">
+        <% items.each do |item| %>
+          <%= item %>
+        <% end %>
+      </ul>
+    ERB
+  )
 end

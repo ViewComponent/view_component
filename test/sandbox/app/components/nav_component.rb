@@ -4,9 +4,11 @@
 class NavComponent < ViewComponent::Base
   renders_one :action_menu, ActionMenuComponent
 
-  erb_template <<~ERB
-    <nav class="nav">
-      <%= action_menu %>
-    </nav>
-  ERB
+  erb_template(
+    <<~ERB
+      <nav class="nav">
+        <%= action_menu %>
+      </nav>
+    ERB
+  )
 end

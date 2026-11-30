@@ -10,11 +10,11 @@ module ViewComponent
       source_root File.expand_path("templates", __dir__)
 
       def check_class_collision
-        class_collisions "#{component_class_name}Test"
+        class_collisions("#{component_class_name}Test")
       end
 
       def create_test_file
-        template "component_test.rb", File.join("test/components", class_path, "#{destination_file_name}_test.rb")
+        template("component_test.rb", File.join("test/components", class_path, "#{destination_file_name}_test.rb"))
       end
     end
   end

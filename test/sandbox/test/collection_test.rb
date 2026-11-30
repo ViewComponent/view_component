@@ -28,12 +28,12 @@ module ViewComponent
     end
 
     def test_collection_has_a_size
-      assert_equal 2, @collection.size
-      assert_equal 2, @collection.count
+      assert_equal(2, @collection.size)
+      assert_equal(2, @collection.count)
     end
 
     def test_is_a_collection_of_view_components
-      assert_equal [ProductComponent], @collection.map(&:class).uniq
+      assert_equal([ProductComponent], @collection.map(&:class).uniq)
     end
 
     def test_supports_components_with_keyword_args
@@ -43,7 +43,7 @@ module ViewComponent
     end
 
     def test_collection_without_iteration_arguments_does_not_build_an_iterator
-      ActionView::PartialIteration.stub(:new, ->(*) { flunk "Unused collection iterator was allocated" }) do
+      ActionView::PartialIteration.stub(:new, -> (*) { flunk("Unused collection iterator was allocated") }) do
         render_inline(ProductComponent.with_collection(@products))
       end
 
@@ -61,9 +61,9 @@ module ViewComponent
         render_inline(UnsafeAroundRenderComponent.with_collection([1, 2]))
       end
 
-      refute_includes @rendered_content, "<script>"
-      assert_includes @rendered_content, "&lt;script&gt;alert(1)&lt;/script&gt;"
-      assert_predicate @rendered_content, :html_safe?
+      refute_includes(@rendered_content, "<script>")
+      assert_includes(@rendered_content, "&lt;script&gt;alert(1)&lt;/script&gt;")
+      assert_predicate(@rendered_content, :html_safe?)
     end
 
     module ForwardAllArguments
@@ -237,7 +237,7 @@ module ViewComponent
     def test_collection_arguments_are_ractor_shareable
       ForwardedCounterComponent.__vc_compile
 
-      assert Ractor.shareable?(ForwardedCounterComponent.send(:__vc_collection_arguments))
+      assert(Ractor.shareable?(ForwardedCounterComponent.send(:__vc_collection_arguments)))
     end
 
     class RecompiledCounterComponent < ViewComponent::Base
@@ -275,19 +275,23 @@ module ViewComponent
     def test_subclass_defined_after_parent_renders_uses_its_own_collection_parameter
       render_inline(DefaultParameterParentComponent.with_collection(@products))
 
-      self.class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1)
-        class DefaultParameterChildComponent < DefaultParameterParentComponent
-          def initialize(default_parameter_child:)
-            @product = default_parameter_child
-          end
+      self.class.class_eval(
+        <<~RUBY,
+          class DefaultParameterChildComponent < DefaultParameterParentComponent
+            def initialize(default_parameter_child:)
+              @product = default_parameter_child
+            end
 
-          def call
-            "<p>\#{@product.name}</p>".html_safe
+            def call
+              "<p>\#{@product.name}</p>".html_safe
+            end
           end
-        end
-      RUBY
+        RUBY
+        __FILE__,
+        __LINE__ - 11
+      )
 
-      assert_equal :default_parameter_child, DefaultParameterChildComponent.__vc_collection_parameter
+      assert_equal(:default_parameter_child, DefaultParameterChildComponent.__vc_collection_parameter)
 
       render_inline(DefaultParameterChildComponent.with_collection(@products))
 

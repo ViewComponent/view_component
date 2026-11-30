@@ -5,6 +5,6 @@ class InlineVariantComponent < ViewComponent::Base
   end
 
   def call_inline_variant
-    text_field_tag :inline_variant
+    text_field_tag(:inline_variant)
   end
 end

@@ -37,6 +37,7 @@ group :development, :test do
   gem "redis", ">= 4", "< 6"
   gem "rspec-rails"
   gem "rubocop-md", "~> 2"
+  gem "rubocop-rubyfmt", "~> 0.1"
   gem "simplecov-console", "< 1"
   gem "simplecov", "< 2"
   gem "slim", "~> 5"

@@ -12,7 +12,7 @@ module ViewComponent
       class_option :typescript, type: :boolean
 
       def create_stimulus_controller
-        template "component_controller.#{filetype}", destination
+        template("component_controller.#{filetype}", destination)
       end
 
       def stimulus_module

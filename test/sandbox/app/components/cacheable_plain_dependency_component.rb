@@ -8,6 +8,6 @@ class CacheablePlainDependencyComponent < ViewComponent::Base
   end
 
   def call
-    render @component.new(message: "plain")
+    render(@component.new(message: "plain"))
   end
 end

@@ -87,6 +87,18 @@ Use [`m`](https://rubygems.org/gems/m):
 bundle exec m test/view_component/YOUR_COMPONENT_test.rb:line_number
 ```
 
+### Ruby formatting and linting
+
+Install [rubyfmt](https://github.com/fables-tales/rubyfmt) (`brew install rubyfmt` on macOS).
+CI uses rubyfmt 0.14.1.
+
+Run `script/format --in-place` to format tracked Ruby files, including Gemfiles and the Rakefile.
+Stage new files first, or format them directly with `rubyfmt --in-place path/to/file.rb`.
+Run `script/format --check` to check formatting without changing files.
+
+Run `bundle exec rubocop` for compatible Standard lint rules and Ruby examples in Markdown.
+Run `bundle exec erb_lint --lint-all` for ERB linting.
+
 ### Running tests for a specific version of Rails
 
 Specify one of the supported versions listed in [Appraisals](https://github.com/viewcomponent/view_component/blob/main/Appraisals):

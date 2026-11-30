@@ -2,7 +2,8 @@
 
 require "active_support/notifications"
 
-module ViewComponent # :nodoc:
+# :nodoc:
+module ViewComponent
   module Instrumentation
     def self.included(mod)
       mod.prepend(self) unless self <= ViewComponent::Instrumentation
@@ -29,6 +30,7 @@ module ViewComponent # :nodoc:
         payload[:view_identifier] = @__vc_instrumentation_view_identifier
         result
       end
+
     ensure
       @__vc_instrumentation_view_identifier = nil
     end

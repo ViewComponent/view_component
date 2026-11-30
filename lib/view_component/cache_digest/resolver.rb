@@ -43,11 +43,13 @@ module ViewComponent
       def to_s
         "ViewComponent::CacheDigest::Resolver"
       end
+
       alias_method :to_path, :to_s
 
       def eql?(other)
         self.class.equal?(other.class)
       end
+
       alias_method :==, :eql?
 
       # The synthetic source. Every section exists to change this string when
@@ -78,11 +80,12 @@ module ViewComponent
         # the template sources, where they'd also infer partials from component
         # renders.
         dependencies(component, templates).each do |dependency|
-          parts << if dependency.start_with?(RELATIVE_PARTIAL_PREFIX)
-            "<%# Relative Template Dependency: #{dependency.delete_prefix(RELATIVE_PARTIAL_PREFIX)} %>"
-          else
-            "<%# Template Dependency: #{dependency} %>"
-          end
+          parts <<
+            if dependency.start_with?(RELATIVE_PARTIAL_PREFIX)
+              "<%# Relative Template Dependency: #{dependency.delete_prefix(RELATIVE_PARTIAL_PREFIX)} %>"
+            else
+              "<%# Template Dependency: #{dependency} %>"
+            end
         end
 
         # Content hashes of the templates, including inline ones.
@@ -115,9 +118,11 @@ module ViewComponent
         paths = view_paths.flat_map(&:all_template_paths).uniq
         source.gsub(RELATIVE_DEPENDENCY) do
           name = Regexp.last_match(1)
-          matches = paths.filter_map do |path|
-            path.to_s if path.partial? && ::File.fnmatch?(name.delete_prefix("_"), path.name)
-          end.sort
+          matches = paths
+            .filter_map do |path|
+              path.to_s if path.partial? && ::File.fnmatch?(name.delete_prefix("_"), path.name)
+            end
+            .sort
           matches = [name] if matches.empty?
           matches.map { |path| "<%# Template Dependency: #{path} %>" }.join("\n")
         end
@@ -132,6 +137,7 @@ module ViewComponent
           ancestors << component
           component = component.superclass
         end
+
         ancestors
       end
 
@@ -142,27 +148,38 @@ module ViewComponent
       #
       # @return [Array<String>] the files the modules are defined in
       def module_files(component)
-        component.ancestors.take_while { |ancestor| ancestor != ViewComponent::Base }.filter_map { |ancestor|
-          next if ancestor.is_a?(Class) || ancestor.name.nil?
+        component
+          .ancestors
+          .take_while { |ancestor| ancestor != ViewComponent::Base }
+          .filter_map { |ancestor|
+            next if ancestor.is_a?(Class) || ancestor.name.nil?
 
-          begin
-            path, _line = Object.const_source_location(ancestor.name)
-          rescue NameError
-            next
-          end
-          path unless path.nil? || path.start_with?(VIEW_COMPONENT_LIB)
-        }.uniq
+            begin
+              path, _line = Object.const_source_location(ancestor.name)
+            rescue NameError
+              next
+            end
+
+            path unless path.nil? || path.start_with?(VIEW_COMPONENT_LIB)
+          }
+          .uniq
       end
 
       def source_files(component)
-        sidecars = component_ancestors(component).flat_map { |ancestor| ancestor.__vc_sidecar_files(SIDECAR_EXTENSIONS) }
+        sidecars = component_ancestors(component).flat_map { |ancestor|
+          ancestor.__vc_sidecar_files(SIDECAR_EXTENSIONS)
+        }
         (ruby_files(component) + sidecars).uniq.select { |path| ::File.exist?(path) }
       end
 
       def ruby_files(component)
         CacheDigest.memoize([:ruby_files, component]) do
-          component_ancestors(component).map(&:identifier).concat(module_files(component))
-            .compact.uniq.select { |path| ::File.exist?(path) }
+          component_ancestors(component)
+            .map(&:identifier)
+            .concat(module_files(component))
+            .compact
+            .uniq
+            .select { |path| ::File.exist?(path) }
         end
       end
 
@@ -171,33 +188,38 @@ module ViewComponent
       #
       # @return [Array<Array(String, String, Class)>] source, extension, and defining component
       def template_sources(component)
-        component_ancestors(component).flat_map do |ancestor|
-          sources = ancestor.__vc_sidecar_files(ActionView::Template::Handlers.extensions).filter_map do |path|
-            [CompileCache.read_file(path), ::File.extname(path).delete_prefix("."), ancestor] if ::File.exist?(path)
-          end
-          inline_template = ancestor.__vc_inline_template
-          sources << [inline_template.source, inline_template.language.to_s, ancestor] if inline_template
+        component_ancestors(component)
+          .flat_map do |ancestor|
+            sources = ancestor.__vc_sidecar_files(ActionView::Template::Handlers.extensions).filter_map do |path|
+              [CompileCache.read_file(path), ::File.extname(path).delete_prefix("."), ancestor] if ::File.exist?(path)
+            end
 
-          sources
-        end.uniq
+            inline_template = ancestor.__vc_inline_template
+            sources << [inline_template.source, inline_template.language.to_s, ancestor] if inline_template
+
+            sources
+          end
+          .uniq
       end
 
       def explicit_dependencies(sources)
-        sources.flat_map { |source|
-          # A cheap check first: most sources declare nothing, and the
-          # pattern is slow to scan for in sources with many comments.
-          next [] unless source.include?("Template Dependency:")
+        sources
+          .flat_map { |source|
+            # A cheap check first: most sources declare nothing, and the
+            # pattern is slow to scan for in sources with many comments.
+            next [] unless source.include?("Template Dependency:")
 
-          declared = source.scan(CacheDigest::EXPLICIT_DEPENDENCY).flatten
+            declared = source.scan(CacheDigest::EXPLICIT_DEPENDENCY).flatten
 
-          # Component class names are translated to the path they're digested
-          # under; anything else is a template path already.
-          CacheDigest.explicit_component_dependencies(source).each do |name, virtual_path|
-            declared = declared - [name] + [virtual_path]
-          end
+            # Component class names are translated to the path they're digested
+            # under; anything else is a template path already.
+            CacheDigest.explicit_component_dependencies(source).each do |name, virtual_path|
+              declared = declared - [name] + [virtual_path]
+            end
 
-          declared
-        }.uniq
+            declared
+          }
+          .uniq
       end
 
       # Everything but the component and its superclasses, which a component
@@ -210,7 +232,9 @@ module ViewComponent
         dependencies = explicit_dependencies(ruby + templates.map(&:first)) |
           ruby.flat_map { |source| ruby_dependencies(source, virtual_path) } |
           CacheDigest.slot_renders_of(component) |
-          templates.flat_map { |source, extension, owner| template_dependencies(owner, source, extension, virtual_path) }
+          templates.flat_map { |source, extension, owner|
+            template_dependencies(owner, source, extension, virtual_path)
+          }
 
         dependencies - own_paths
       end
@@ -232,10 +256,14 @@ module ViewComponent
           format: nil,
           virtual_path: virtual_path
         )
-        CacheDigest.renders_in(
-          CacheDigest.compiled_source(template), virtual_path,
-          view_paths: ActionController::Base.view_paths, nesting: [component]
-        ).flatten
+        CacheDigest
+          .renders_in(
+            CacheDigest.compiled_source(template),
+            virtual_path,
+            view_paths: ActionController::Base.view_paths,
+            nesting: [component]
+          )
+          .flatten
       end
 
       # Components loaded from encrypted files, as some commercial gems ship
@@ -257,6 +285,7 @@ module ViewComponent
           else
             ::File.binread(path)
           end
+
           ActiveSupport::Digest.hexdigest(source)
         end
       end

@@ -5,7 +5,9 @@ class ItemComponent < ViewComponent::Base
 
   option :item
 
-  erb_template <<~ERB
-    <%= item.name %>
-  ERB
+  erb_template(
+    <<~ERB
+      <%= item.name %>
+    ERB
+  )
 end

@@ -24,11 +24,13 @@ module ViewComponent
       end
 
       def call
-        <<~DOCS.chomp.html_safe
+        <<~DOCS
           `#{klass_name}`
 
           #{error_message}
         DOCS
+          .chomp
+          .html_safe
       end
     end
 
@@ -70,19 +72,23 @@ module ViewComponent
 
       # :nocov:
       def docstring_and_deprecation_text
-        <<~DOCS.strip.html_safe
+        <<~DOCS
           #{docstring}
 
           #{"_#{deprecation_text}_" if deprecated?}
         DOCS
+          .strip
+          .html_safe
       end
 
       def call
-        <<~DOCS.chomp.html_safe
+        <<~DOCS
           `#{separator}#{signature_or_name}`#{types}#{suffix}
 
           #{docstring_and_deprecation_text}
         DOCS
+          .chomp
+          .html_safe
       end
     end
 

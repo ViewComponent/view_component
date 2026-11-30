@@ -36,6 +36,7 @@ module ViewComponent
         @initialize_args = args
         @slot_calls = []
       end
+
       ruby2_keywords :initialize
 
       # Implements the Rails renderable interface
@@ -43,6 +44,7 @@ module ViewComponent
         if block
           raise UnserializableError, "Cannot serialize render_in with a block"
         end
+
         build_component.render_in(view_context)
       end
 
@@ -53,6 +55,7 @@ module ViewComponent
           super
         end
       end
+
       ruby2_keywords :method_missing
 
       def respond_to_missing?(method_name, include_private = false)

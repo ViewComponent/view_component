@@ -2,7 +2,8 @@
 
 class ContentEvalComponent < ViewComponent::Base
   def call
-    content # evaluate content
-    content_tag :h1, "content!"
+    # evaluate content
+    content
+    content_tag(:h1, "content!")
   end
 end

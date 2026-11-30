@@ -6,7 +6,8 @@ require "view_component/deprecation"
 require "view_component/cache_digest"
 
 module ViewComponent
-  class Engine < Rails::Engine # :nodoc:
+  # :nodoc:
+  class Engine < Rails::Engine
     config.view_component = ViewComponent::Config.current
 
     initializer "view_component.cache_digest" do
@@ -19,14 +20,18 @@ module ViewComponent
       %i[generate previews].each do |config_option|
         options[config_option] ||= ViewComponent::Base.public_send(config_option)
       end
+
       options.instrumentation_enabled = false if options.instrumentation_enabled.nil?
       options.previews.enabled = (Rails.env.development? || Rails.env.test?) if options.previews.enabled.nil?
 
       if options.previews.enabled
         # This is still necessary because when `config.view_component` is declared, `Rails.root` is unspecified.
-        options.previews.paths << "#{Rails.root}/test/components/previews" if defined?(Rails.root) && Dir.exist?(
-          "#{Rails.root}/test/components/previews"
-        )
+        if defined?(Rails.root) &&
+            Dir.exist?(
+              "#{Rails.root}/test/components/previews"
+            )
+          options.previews.paths << "#{Rails.root}/test/components/previews"
+        end
       end
     end
 
@@ -78,7 +83,7 @@ module ViewComponent
           self.check_precompiled_asset = app.config.assets.check_precompiled_asset
           self.unknown_asset_fallback = app.config.assets.unknown_asset_fallback
           # Expose the app precompiled asset check to the view
-          self.precompiled_asset_checker = ->(logical_path) { app.asset_precompiled? logical_path }
+          self.precompiled_asset_checker = -> (logical_path) { app.asset_precompiled? logical_path }
         end
       end
     end
@@ -86,6 +91,7 @@ module ViewComponent
     initializer "view_component.serializable" do
       ActiveSupport.on_load(:active_job) do
         require "view_component/active_job_serializer"
+
         ActiveJob::Serializers.add_serializers(ViewComponent::ActiveJobSerializer)
       end
     end

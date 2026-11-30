@@ -2,7 +2,8 @@
 
 require "active_support/descendants_tracker"
 
-module ViewComponent # :nodoc:
+# :nodoc:
+module ViewComponent
   class Preview
     if defined?(Rails.application.routes.url_helpers)
       # Workaround from https://stackoverflow.com/questions/20853526/make-yard-ignore-certain-class-extensions to appease YARD
@@ -40,7 +41,9 @@ module ViewComponent # :nodoc:
 
       # Returns the arguments for rendering of the component in its layout
       def render_args(example, params: {})
-        raise AbstractController::ActionNotFound, "#{example} is not a valid preview example" unless examples.include?(example.to_s)
+        unless examples.include?(example.to_s)
+          raise AbstractController::ActionNotFound, "#{example} is not a valid preview example"
+        end
 
         example_params_names = instance_method(example).parameters.map(&:last)
         provided_params = params.slice(*example_params_names).to_h.symbolize_keys
@@ -80,15 +83,15 @@ module ViewComponent # :nodoc:
 
       # Returns the relative path (from preview_path) to the preview example template if the template exists
       def preview_example_template_path(example)
-        preview_path =
-          Array(preview_paths).detect do |path|
-            Dir["#{path}/#{preview_name}_preview/#{example}.html.*"].first
-          end
+        preview_path = Array(preview_paths).detect do |path|
+          Dir["#{path}/#{preview_name}_preview/#{example}.html.*"].first
+        end
 
         raise MissingPreviewTemplateError.new(example) if preview_path.nil?
 
         path = Dir["#{preview_path}/#{preview_name}_preview/#{example}.html.*"].first
-        Pathname.new(path)
+        Pathname
+          .new(path)
           .relative_path_from(Pathname.new(preview_path))
           .to_s
           .sub(/\..*$/, "")

@@ -2,6 +2,6 @@
 
 class LambdaSlotTranslationWrapperComponent < ViewComponent::Base
   def call
-    render "shared/lambda_slot_translation"
+    render("shared/lambda_slot_translation")
   end
 end

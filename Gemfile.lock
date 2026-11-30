@@ -368,6 +368,9 @@ GEM
       lint_roller (~> 1.1)
       rubocop (>= 1.75.0, < 2.0)
       rubocop-ast (>= 1.47.1, < 2.0)
+    rubocop-rubyfmt (0.1.2)
+      lint_roller (~> 1.1)
+      rubocop (>= 1.72.2)
     ruby-progressbar (1.13.0)
     rubydex (0.4.4)
     rubydex (0.4.4-aarch64-linux)
@@ -483,6 +486,7 @@ DEPENDENCIES
   redis (>= 4, < 6)
   rspec-rails
   rubocop-md (~> 2)
+  rubocop-rubyfmt (~> 0.1)
   simplecov (< 2)
   simplecov-console (< 1)
   slim (~> 5)
@@ -637,6 +641,7 @@ CHECKSUMS
   rubocop-ast (1.54.0) sha256=11f7cadec54e593e905b1bb78f2b28bdd4b8e13b34cb82fe49c876e3dd5008c1
   rubocop-md (2.0.4) sha256=0d076b6b5e99dea2ddc928c4bd702497decb9a8400da7808091e02ebcafcfb93
   rubocop-performance (1.26.1) sha256=cd19b936ff196df85829d264b522fd4f98b6c89ad271fa52744a8c11b8f71834
+  rubocop-rubyfmt (0.1.2) sha256=854c50c9133415b4846d20161bfe896bd56dad3ff8eccf755fac8614b587f1cb
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
   rubydex (0.4.4) sha256=f506bcc9f4ef4c55ac1312392410f95392ce919a4c0b0c36a18f243969bdd2ba
   rubydex (0.4.4-aarch64-linux) sha256=3638b08b7d683f264eb3215e86974c0f2458c7d63e4aab0c772d625e9e0392ea

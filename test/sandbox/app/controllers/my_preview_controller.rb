@@ -2,6 +2,6 @@
 
 class MyPreviewController < ViewComponentsController
   def index
-    render plain: "Custom controller"
+    render(plain: "Custom controller")
   end
 end

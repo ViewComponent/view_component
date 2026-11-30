@@ -4,9 +4,11 @@
 class SectionComponent < ViewComponent::Base
   renders_one :nav, NavComponent
 
-  erb_template <<~ERB
-    <section class="section">
-      <%= nav %>
-    </section>
-  ERB
+  erb_template(
+    <<~ERB
+      <section class="section">
+        <%= nav %>
+      </section>
+    ERB
+  )
 end

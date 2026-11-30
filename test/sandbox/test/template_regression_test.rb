@@ -14,17 +14,19 @@ class TemplateRegressionTest < ViewComponent::TestCase
           def call = tag.div("parent call")
         end
       RUBY
-      "child_component.rb" => "class TemplateRegressionFixtures::ChildComponent < TemplateRegressionFixtures::ParentComponent; end",
+          "child_component.rb" => "class TemplateRegressionFixtures::ChildComponent < TemplateRegressionFixtures::ParentComponent; end",
       "child_component.html.erb" => "child template",
       "grandchild_component.rb" => "class TemplateRegressionFixtures::GrandchildComponent < TemplateRegressionFixtures::ChildComponent; end"
     ) do
       context = vc_test_controller.view_context
 
       2.times do
-        [TemplateRegressionFixtures::ChildComponent, TemplateRegressionFixtures::GrandchildComponent].each do |component|
+        [TemplateRegressionFixtures::ChildComponent, TemplateRegressionFixtures::GrandchildComponent].each do |
+            component
+          |
           [:turbo_stream, :html, :xml].each do |format|
             context.lookup_context.formats = [format]
-            assert_includes component.new.render_in(context), "child template"
+            assert_includes(component.new.render_in(context), "child template")
           end
         end
 
@@ -42,24 +44,24 @@ class TemplateRegressionTest < ViewComponent::TestCase
           def identity = "same"
         end
       RUBY
-      "formats_component.html.erb" => "HTML fallback",
+          "formats_component.html.erb" => "HTML fallback",
       "formats_component.html+json.erb" => "HTML JSON variant",
-      "formats_component.json.erb" => '{"format":"JSON fallback"}'
+      "formats_component.json.erb" => "{\"format\":\"JSON fallback\"}"
     ) do
       with_caching do
         context = vc_test_controller.view_context
         context.lookup_context.formats = [:xml, :html, :json]
-        assert_includes TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML fallback"
+        assert_includes(TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML fallback")
 
         context.lookup_context.formats = [:xml, :json, :html]
-        assert_includes TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "JSON fallback"
+        assert_includes(TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "JSON fallback")
 
         context.lookup_context.formats = [:html, :json]
-        assert_includes TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML fallback"
+        assert_includes(TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML fallback")
 
         context.lookup_context.formats = [:html]
         context.lookup_context.variants = [:json]
-        assert_includes TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML JSON variant"
+        assert_includes(TemplateRegressionFixtures::FormatsComponent.new.render_in(context), "HTML JSON variant")
       end
     end
   end
@@ -75,15 +77,15 @@ class TemplateRegressionTest < ViewComponent::TestCase
       "child_component/badge_component.html.erb" => "shadowed child badge"
     ) do |directory|
       component = TemplateRegressionFixtures::ChildComponent
-      assert_includes component.new.render_in(vc_test_controller.view_context), "parent badge"
+      assert_includes(component.new.render_in(vc_test_controller.view_context), "parent badge")
       before = component.cache_digest
 
       File.write(File.join(directory, "parent_component/badge_component.html.erb"), "changed parent badge")
       ViewComponent::CompileCache.invalidate!
       clear_digest_cache
 
-      assert_includes component.new.render_in(vc_test_controller.view_context), "changed parent badge"
-      refute_equal before, component.cache_digest
+      assert_includes(component.new.render_in(vc_test_controller.view_context), "changed parent badge")
+      refute_equal(before, component.cache_digest)
     end
   end
 
@@ -96,21 +98,24 @@ class TemplateRegressionTest < ViewComponent::TestCase
           end
         end
       RUBY
-      "views/examples/_heading.html.erb" => "original partial"
+          "views/examples/_heading.html.erb" => "original partial"
     ) do |directory|
       vc_test_controller.prepend_view_path(File.join(directory, "views"))
       context = vc_test_controller.view_context
       context.lookup_context.prefixes = ["examples"]
       component = TemplateRegressionFixtures::RelativePartialComponent
-      assert_includes component.new.render_in(context), "original partial"
+      assert_includes(component.new.render_in(context), "original partial")
       before = component.cache_digest(finder: ActionView::LookupContext.new(context.lookup_context.view_paths))
 
       File.write(File.join(directory, "views/examples/_heading.html.erb"), "changed partial")
       context.lookup_context.view_paths.each(&:clear_cache)
       clear_digest_cache
 
-      assert_includes component.new.render_in(context), "changed partial"
-      refute_equal before, component.cache_digest(finder: ActionView::LookupContext.new(context.lookup_context.view_paths))
+      assert_includes(component.new.render_in(context), "changed partial")
+      refute_equal(
+        before,
+        component.cache_digest(finder: ActionView::LookupContext.new(context.lookup_context.view_paths))
+      )
     end
   end
 
@@ -122,19 +127,21 @@ class TemplateRegressionTest < ViewComponent::TestCase
       "format_variant_component.text.erb" => "plain text format",
       "inherited_format_variant_component.rb" => "class TemplateRegressionFixtures::InheritedFormatVariantComponent < TemplateRegressionFixtures::FormatVariantComponent; end"
     ) do
-      [TemplateRegressionFixtures::FormatVariantComponent, TemplateRegressionFixtures::InheritedFormatVariantComponent].each do |component|
+      [TemplateRegressionFixtures::FormatVariantComponent, TemplateRegressionFixtures::InheritedFormatVariantComponent].each do |
+          component
+        |
         context = vc_test_controller.view_context
         context.lookup_context.variants = []
         context.lookup_context.formats = [:text]
-        assert_includes component.new.render_in(context), "plain text format"
+        assert_includes(component.new.render_in(context), "plain text format")
 
         context.lookup_context.formats = [:html]
-        assert_includes component.new.render_in(context), "default HTML"
+        assert_includes(component.new.render_in(context), "default HTML")
         context.lookup_context.variants = [:text]
-        assert_includes component.new.render_in(context), "HTML text variant"
+        assert_includes(component.new.render_in(context), "HTML text variant")
 
         ViewComponent::CompileCache.invalidate!
-        assert_includes component.new.render_in(context), "HTML text variant"
+        assert_includes(component.new.render_in(context), "HTML text variant")
       end
     end
   end
@@ -142,7 +149,7 @@ class TemplateRegressionTest < ViewComponent::TestCase
   def test_precomputed_sources_track_relative_template_partials_in_every_directory
     with_component_files(
       "relative_template_component.rb" => "class TemplateRegressionFixtures::RelativeTemplateComponent < ViewComponent::Base; end",
-      "relative_template_component.html.erb" => '<%= render "heading" %>',
+      "relative_template_component.html.erb" => "<%= render \"heading\" %>",
       "views/first/_heading.html.erb" => "first partial",
       "views/second/_heading.html.erb" => "second partial",
       "views/examples/page.html.erb" => "<%= render TemplateRegressionFixtures::RelativeTemplateComponent.new %>"
@@ -154,9 +161,10 @@ class TemplateRegressionTest < ViewComponent::TestCase
 
       %w[first second].each do |prefix|
         context.lookup_context.prefixes = [prefix]
-        assert_includes component.new.render_in(context), "#{prefix} partial"
+        assert_includes(component.new.render_in(context), "#{prefix} partial")
         before = ActionView::Digestor.digest(
-          name: "examples/page", format: :html,
+          name: "examples/page",
+          format: :html,
           finder: ActionView::LookupContext.new(context.lookup_context.view_paths)
         )
 
@@ -164,12 +172,13 @@ class TemplateRegressionTest < ViewComponent::TestCase
         context.lookup_context.view_paths.each(&:clear_cache)
         clear_digest_cache
 
-        assert_includes component.new.render_in(context), "changed #{prefix} partial"
+        assert_includes(component.new.render_in(context), "changed #{prefix} partial")
         after = ActionView::Digestor.digest(
-          name: "examples/page", format: :html,
+          name: "examples/page",
+          format: :html,
           finder: ActionView::LookupContext.new(context.lookup_context.view_paths)
         )
-        refute_equal before, after
+        refute_equal(before, after)
       end
     end
   end
@@ -177,22 +186,22 @@ class TemplateRegressionTest < ViewComponent::TestCase
   def test_render_parent_preserves_child_fragment_cache_identity
     with_component_files(
       "fragment_parent_component.rb" => "class TemplateRegressionFixtures::FragmentParentComponent < ViewComponent::Base; end",
-      "fragment_parent_component.html.erb" => '<% cache "shared-child-fragment" do %><p><%= self.class.name %></p><% end %>',
+      "fragment_parent_component.html.erb" => "<% cache \"shared-child-fragment\" do %><p><%= self.class.name %></p><% end %>",
       "first_child_component.rb" => "class TemplateRegressionFixtures::FirstChildComponent < TemplateRegressionFixtures::FragmentParentComponent; end",
-      "first_child_component.html.erb" => '<% render_parent %><% cache "shared-child-fragment" do %><strong>first child</strong><% end %>',
+      "first_child_component.html.erb" => "<% render_parent %><% cache \"shared-child-fragment\" do %><strong>first child</strong><% end %>",
       "second_child_component.rb" => "class TemplateRegressionFixtures::SecondChildComponent < TemplateRegressionFixtures::FragmentParentComponent; end",
-      "second_child_component.html.erb" => '<% render_parent %><% cache "shared-child-fragment" do %><strong>second child</strong><% end %>'
+      "second_child_component.html.erb" => "<% render_parent %><% cache \"shared-child-fragment\" do %><strong>second child</strong><% end %>"
     ) do
       with_caching do
         context = vc_test_controller.view_context
         first = TemplateRegressionFixtures::FirstChildComponent.new.render_in(context)
-        assert_includes first, "first child"
-        assert_includes first, "FirstChildComponent"
+        assert_includes(first, "first child")
+        assert_includes(first, "FirstChildComponent")
 
         second = TemplateRegressionFixtures::SecondChildComponent.new.render_in(context)
-        assert_includes second, "second child"
-        assert_includes second, "SecondChildComponent"
-        refute_includes second, "FirstChildComponent"
+        assert_includes(second, "second child")
+        assert_includes(second, "SecondChildComponent")
+        refute_includes(second, "FirstChildComponent")
       end
     end
   end
@@ -206,12 +215,12 @@ class TemplateRegressionTest < ViewComponent::TestCase
           end
         end
       RUBY
-      "base_component.rb" => <<~RUBY,
+          "base_component.rb" => <<~RUBY,
         class TemplateRegressionFixtures::BaseComponent < ViewComponent::Base
           include TemplateRegressionFixtures::InterpolatedHelper
         end
       RUBY
-      "greeting_component.rb" => "class TemplateRegressionFixtures::GreetingComponent < TemplateRegressionFixtures::BaseComponent; end",
+          "greeting_component.rb" => "class TemplateRegressionFixtures::GreetingComponent < TemplateRegressionFixtures::BaseComponent; end",
       "greeting_component.html.erb" => "<p>Hello</p>",
       "control_component.rb" => "class TemplateRegressionFixtures::ControlComponent < ViewComponent::Base; end",
       "control_component.html.erb" => "<%= render TemplateRegressionFixtures::GreetingComponent.new %>"
@@ -219,20 +228,22 @@ class TemplateRegressionTest < ViewComponent::TestCase
       components = [TemplateRegressionFixtures::GreetingComponent, TemplateRegressionFixtures::ControlComponent]
       components.each(&:__vc_compile)
 
-      ActionView::Digestor.logger.stub(:error, ->(message) { flunk message }) do
+      ActionView::Digestor.logger.stub(:error, -> (message) { flunk(message) }) do
         ViewComponent::CacheDigest.precompute!(components)
       end
 
-      refute_includes components.first.__vc_cache_digest_source, "*/*_fields"
-      assert_includes components.last.__vc_cache_digest_source,
+      refute_includes(components.first.__vc_cache_digest_source, "*/*_fields")
+      assert_includes(
+        components.last.__vc_cache_digest_source,
         ViewComponent::CacheDigest.virtual_path_for(components.first)
+      )
     end
   end
 
   def test_supported_interpolated_partial_edits_change_component_digest
     parser = ViewComponent::CacheDigest::RENDER_PARSER.new("test/template", "render \"buttons/\#{kind}\"")
     unless parser.render_calls.any? { |path| path.gsub(%r{/_}, "/") == "buttons/*" }
-      skip "Action View's render parser does not support interpolated directory wildcards"
+      skip("Action View's render parser does not support interpolated directory wildcards")
     end
 
     with_component_files(
@@ -249,7 +260,7 @@ class TemplateRegressionTest < ViewComponent::TestCase
       resolver.clear_cache
       clear_digest_cache
 
-      refute_equal before, component.cache_digest(finder: ActionView::LookupContext.new([resolver]))
+      refute_equal(before, component.cache_digest(finder: ActionView::LookupContext.new([resolver])))
     end
   end
 
@@ -263,7 +274,7 @@ class TemplateRegressionTest < ViewComponent::TestCase
           <%= render child %>
         <% end %>
       ERB
-      "views/examples/direct.html.erb" => <<~ERB
+          "views/examples/direct.html.erb" => <<~ERB
         <% cache "direct-component" do %>
           <%= render TemplateRegressionFixtures::LeafComponent.new %>
         <% end %>
@@ -272,18 +283,20 @@ class TemplateRegressionTest < ViewComponent::TestCase
       with_caching do
         vc_test_controller.prepend_view_path(File.join(directory, "views"))
         context = vc_test_controller.view_context
-        assert_includes context.render(template: "examples/page"), "Before leaf edit"
-        assert_includes context.render(template: "examples/direct"), "Before leaf edit"
+        assert_includes(context.render(template: "examples/page"), "Before leaf edit")
+        assert_includes(context.render(template: "examples/direct"), "Before leaf edit")
 
         File.write(File.join(directory, "leaf_component.html.erb"), "After leaf edit")
         ViewComponent::CompileCache.invalidate!
         clear_digest_cache
         context = context.class.new(
-          ActionView::LookupContext.new(context.lookup_context.view_paths), {}, vc_test_controller
+          ActionView::LookupContext.new(context.lookup_context.view_paths),
+          {},
+          vc_test_controller
         )
 
-        assert_includes context.render(template: "examples/direct"), "After leaf edit"
-        assert_includes context.render(template: "examples/page"), "After leaf edit"
+        assert_includes(context.render(template: "examples/direct"), "After leaf edit")
+        assert_includes(context.render(template: "examples/page"), "After leaf edit")
       end
     end
   end
@@ -297,20 +310,28 @@ class TemplateRegressionTest < ViewComponent::TestCase
           def call = render("heading")
         end
       RUBY
-      "views/first/_heading.html.erb" => "First controller heading",
+          "views/first/_heading.html.erb" => "First controller heading",
       "views/second/_heading.html.erb" => "Second controller heading"
     ) do |directory|
       with_caching do
         vc_test_controller.prepend_view_path(File.join(directory, "views"))
         context = vc_test_controller.view_context
         context.lookup_context.prefixes = ["first"]
-        assert_includes TemplateRegressionFixtures::RelativeComponent.new.render_in(context), "First controller heading"
+        assert_includes(
+          TemplateRegressionFixtures::RelativeComponent.new.render_in(context),
+          "First controller heading"
+        )
 
         context = context.class.new(
-          ActionView::LookupContext.new(context.lookup_context.view_paths), {}, vc_test_controller
+          ActionView::LookupContext.new(context.lookup_context.view_paths),
+          {},
+          vc_test_controller
         )
         context.lookup_context.prefixes = ["second"]
-        assert_includes TemplateRegressionFixtures::RelativeComponent.new.render_in(context), "Second controller heading"
+        assert_includes(
+          TemplateRegressionFixtures::RelativeComponent.new.render_in(context),
+          "Second controller heading"
+        )
       end
     end
   end
@@ -325,7 +346,7 @@ class TemplateRegressionTest < ViewComponent::TestCase
           def identity = "helper"
         end
       RUBY
-      "helper_component.html.erb" => "<%= helpers.embed(TemplateRegressionFixtures::LeafComponent.new) %>",
+          "helper_component.html.erb" => "<%= helpers.embed(TemplateRegressionFixtures::LeafComponent.new) %>",
       "views/examples/page.html.erb" => <<~ERB
         <% cache "helper-component" do %>
           <%= embed(TemplateRegressionFixtures::LeafComponent.new) %>
@@ -336,21 +357,23 @@ class TemplateRegressionTest < ViewComponent::TestCase
         vc_test_controller.prepend_view_path(File.join(directory, "views"))
         context = vc_test_controller.view_context
         context.define_singleton_method(:embed) { |component| render(component) }
-        assert_includes TemplateRegressionFixtures::HelperComponent.new.render_in(context), "Before leaf edit"
-        assert_includes context.render(template: "examples/page"), "Before leaf edit"
+        assert_includes(TemplateRegressionFixtures::HelperComponent.new.render_in(context), "Before leaf edit")
+        assert_includes(context.render(template: "examples/page"), "Before leaf edit")
 
         File.write(File.join(directory, "leaf_component.html.erb"), "After leaf edit")
         ViewComponent::CompileCache.invalidate!
         context.lookup_context.view_paths.each(&:clear_cache)
         clear_digest_cache
         context = context.class.new(
-          ActionView::LookupContext.new(context.lookup_context.view_paths), {}, vc_test_controller
+          ActionView::LookupContext.new(context.lookup_context.view_paths),
+          {},
+          vc_test_controller
         )
         context.define_singleton_method(:embed) { |component| render(component) }
 
-        assert_includes TemplateRegressionFixtures::LeafComponent.new.render_in(context), "After leaf edit"
-        assert_includes TemplateRegressionFixtures::HelperComponent.new.render_in(context), "After leaf edit"
-        assert_includes context.render(template: "examples/page"), "After leaf edit"
+        assert_includes(TemplateRegressionFixtures::LeafComponent.new.render_in(context), "After leaf edit")
+        assert_includes(TemplateRegressionFixtures::HelperComponent.new.render_in(context), "After leaf edit")
+        assert_includes(context.render(template: "examples/page"), "After leaf edit")
       end
     end
   end
@@ -359,19 +382,20 @@ class TemplateRegressionTest < ViewComponent::TestCase
     old_paths = ActionController::Base.view_paths
     with_component_files(
       "json_component.rb" => "class TemplateRegressionFixtures::JsonComponent < ViewComponent::Base; end",
-      "json_component.json.erb" => '<%= render "examples/data" %>',
+      "json_component.json.erb" => "<%= render \"examples/data\" %>",
       "views/examples/_data.html.erb" => "HTML data",
-      "views/examples/_data.json.erb" => '{"value":"before"}'
+      "views/examples/_data.json.erb" => "{\"value\":\"before\"}"
     ) do |directory|
       ActionController::Base.prepend_view_path(File.join(directory, "views"))
       component = TemplateRegressionFixtures::JsonComponent
       before = component.cache_digest(format: :json)
 
-      File.write(File.join(directory, "views/examples/_data.json.erb"), '{"value":"after"}')
+      File.write(File.join(directory, "views/examples/_data.json.erb"), "{\"value\":\"after\"}")
       clear_digest_cache
 
-      refute_equal before, component.cache_digest(format: :json)
+      refute_equal(before, component.cache_digest(format: :json))
     end
+
   ensure
     ActionController::Base.view_paths = old_paths
     # Process the view-path reload here, rather than blocking a system-test
@@ -388,10 +412,12 @@ class TemplateRegressionTest < ViewComponent::TestCase
         FileUtils.mkdir_p(File.dirname(path))
         File.write(path, source)
       end
-      files.each_key { |name| load File.join(directory, name) if name.end_with?(".rb") }
+
+      files.each_key { |name| load(File.join(directory, name)) if name.end_with?(".rb") }
       clear_digest_cache
       yield directory
     end
+
   ensure
     TemplateRegressionFixtures.constants(false).each { |name| TemplateRegressionFixtures.send(:remove_const, name) }
     ViewComponent::CompileCache.invalidate!

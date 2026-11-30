@@ -18,17 +18,22 @@ class PerformanceTest < Minitest::Test
           "SAMPLE_SECONDS" => "0.001",
           "BOOT_COMPONENTS" => "2"
         },
-        RbConfig.ruby, File.join(ROOT, "performance/measure.rb"), output
+        RbConfig.ruby,
+        File.join(ROOT, "performance/measure.rb"),
+        output
       )
-      assert status.success?, "#{stdout}\n#{stderr}"
+      assert(status.success?, "#{stdout}\n#{stderr}")
 
       results = JSON.parse(File.read(output))
-      assert_equal %w[component inline_call inline_erb_template slots collection cold_digest boot executor], results["scenarios"].keys
+      assert_equal(
+        %w[component inline_call inline_erb_template slots collection cold_digest boot executor],
+        results["scenarios"].keys
+      )
       results["scenarios"].each_value do |scenario|
-        assert_equal 1, scenario["ratios"].size
-        assert_equal scenario["ratios"].first, scenario["ratio"]
+        assert_equal(1, scenario["ratios"].size)
+        assert_equal(scenario["ratios"].first, scenario["ratio"])
         %w[reference_ms component_ms reference_allocations component_allocations].each do |key|
-          assert_operator scenario[key], :>, 0
+          assert_operator(scenario[key], :>, 0)
         end
       end
     end
@@ -52,14 +57,18 @@ class PerformanceTest < Minitest::Test
           scenario["ratio"] = (scenario_name == name) ? 2.0 : 1.0
           scenario["ratios"] = [scenario["ratio"]]
         end
+
         File.write(head, JSON.generate(results))
 
         stdout, stderr, status = Open3.capture3(
           {"THRESHOLD" => "0.05"},
-          RbConfig.ruby, File.join(ROOT, "performance/compare.rb"), base, head
+          RbConfig.ruby,
+          File.join(ROOT, "performance/compare.rb"),
+          base,
+          head
         )
-        assert_equal 1, status.exitstatus, "#{stdout}\n#{stderr}"
-        assert_includes stdout, "Regressed by more than 5.0%: #{name}."
+        assert_equal(1, status.exitstatus, "#{stdout}\n#{stderr}")
+        assert_includes(stdout, "Regressed by more than 5.0%: #{name}.")
       end
     end
   end

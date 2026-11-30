@@ -19,7 +19,11 @@ module ViewComponent
     end
 
     included do
-      next if respond_to?(:config) && config.respond_to?(:view_component) && config.respond_to_missing?(:instrumentation_enabled)
+      if respond_to?(:config) &&
+          config.respond_to?(:view_component) &&
+          config.respond_to_missing?(:instrumentation_enabled)
+        next
+      end
 
       configure do |config|
         config.view_component ||= ActiveSupport::InheritableOptions.new

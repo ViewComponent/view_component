@@ -35,6 +35,7 @@ module ViewComponent
 
             finder.digest_cache.clear
           end
+
         ensure
           CacheDigest.memo[:pruned] = previous
         end
@@ -56,7 +57,12 @@ module ViewComponent
           next super unless template
 
           pruned[name] = cached
-          seen[template.identifier] ||= ActionView::Digestor::Node.create(name, name.gsub(%r{/_}, "/"), template, partial)
+          seen[template.identifier] ||= ActionView::Digestor::Node.create(
+            name,
+            name.gsub(%r{/_}, "/"),
+            template,
+            partial
+          )
         end
       end
 
@@ -65,9 +71,16 @@ module ViewComponent
       def find_template(finder, name, prefixes, partial, keys)
         key = [:template, name, prefixes.first, partial, finder.formats, finder.view_paths]
         template = CacheDigest.memoize(key) do
-          Resolver.instance.find_templates(
-            name, prefixes.first, partial, {formats: finder.formats}, view_paths: finder.view_paths
-          ).first
+          Resolver
+            .instance
+            .find_templates(
+              name,
+              prefixes.first,
+              partial,
+              {formats: finder.formats},
+              view_paths: finder.view_paths
+            )
+            .first
         end
 
         template || super

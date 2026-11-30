@@ -20,7 +20,7 @@ module ViewComponent
     def index
       @previews = ViewComponent::Preview.all
       @page_title = "Component Previews"
-      render "view_components/index", **determine_layout
+      render("view_components/index", **determine_layout)
     end
 
     def previews
@@ -28,7 +28,7 @@ module ViewComponent
 
       if params[:path] == @preview.preview_name
         @page_title = "Component Previews for #{@preview.preview_name}"
-        render "view_components/previews", **determine_layout
+        render("view_components/previews", **determine_layout)
       else
         prepend_application_view_paths
         prepend_preview_examples_view_path
@@ -39,7 +39,7 @@ module ViewComponent
         opts = {}
         opts[:layout] = layout if layout.present? || layout == false
         opts[:locals] = locals if locals.present?
-        render "view_components/preview", opts
+        render("view_components/preview", opts)
       end
     end
 
@@ -59,7 +59,9 @@ module ViewComponent
     def find_preview
       candidates = []
       params[:path].to_s.scan(%r{/|$}) { candidates << Regexp.last_match.pre_match }
-      preview = candidates.sort_by(&:length).reverse_each.detect { |candidate| ViewComponent::Preview.exists?(candidate) }
+      preview = candidates.sort_by(&:length).reverse_each.detect { |candidate|
+        ViewComponent::Preview.exists?(candidate)
+      }
 
       if preview
         @preview = ViewComponent::Preview.find(preview)
@@ -95,7 +97,7 @@ module ViewComponent
     end
 
     def prepend_application_view_paths
-      prepend_view_path Rails.root.join("app/views") if defined?(Rails.root)
+      prepend_view_path(Rails.root.join("app/views")) if defined?(Rails.root)
     end
 
     def prepend_preview_examples_view_path

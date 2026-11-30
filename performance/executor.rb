@@ -12,9 +12,11 @@ require "logger"
 ENV["RAILS_ENV"] = "development"
 require "rails"
 require "action_controller/railtie"
+
 unless ARGV[1] == "reference"
   $LOAD_PATH.unshift(ENV.fetch("VIEW_COMPONENT_LIB"))
   require "view_component"
+
 end
 
 class ExecutorApp < Rails::Application
@@ -27,6 +29,7 @@ class ExecutorApp < Rails::Application
   config.secret_key_base = "performance"
   config.logger = Logger.new(nil)
 end
+
 ExecutorApp.initialize!
 raise "templates must not be cached" if ActionView::Base.cache_template_loading
 
@@ -35,9 +38,11 @@ measure = lambda do |iterations|
   GC.start
   allocations = GC.stat(:total_allocated_objects)
   start = clock.call
-  Array.new(4) do
-    Thread.new { iterations.times { ExecutorApp.executor.wrap {} } }
-  end.each(&:value)
+  Array
+    .new(4) do
+      Thread.new { iterations.times { ExecutorApp.executor.wrap { } } }
+    end
+    .each(&:value)
   {
     "seconds" => (clock.call - start) / (iterations * 4),
     "allocations" => (GC.stat(:total_allocated_objects) - allocations).fdiv(iterations * 4)
@@ -49,7 +54,9 @@ iterations = 1
 iterations *= 2 while measure.call(iterations)["seconds"] * iterations * 4 < sample_seconds / 4
 iterations *= 4
 
-puts JSON.generate(
-  "iterations" => iterations * 4,
-  "samples" => Array.new(Integer(ENV.fetch("PASSES", 15))) { measure.call(iterations) }
+puts(
+  JSON.generate(
+    "iterations" => iterations * 4,
+    "samples" => Array.new(Integer(ENV.fetch("PASSES", 15))) { measure.call(iterations) }
+  )
 )

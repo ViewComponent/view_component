@@ -8,6 +8,7 @@ class SlotableTest < ViewComponent::TestCase
       component.with_title do
         "This is my title!"
       end
+
       component.with_subtitle do
         "This is my subtitle!"
       end
@@ -15,6 +16,7 @@ class SlotableTest < ViewComponent::TestCase
       component.with_tab do
         "Tab A"
       end
+
       component.with_tab do
         "Tab B"
       end
@@ -22,9 +24,11 @@ class SlotableTest < ViewComponent::TestCase
       component.with_item do
         "Item A"
       end
+
       component.with_item(highlighted: true) do
         "Item B"
       end
+
       component.with_item do
         "Item C"
       end
@@ -55,6 +59,7 @@ class SlotableTest < ViewComponent::TestCase
       component.with_title do
         "This is my title!"
       end
+
       component.with_subtitle do
         "This is my subtitle!"
       end
@@ -62,6 +67,7 @@ class SlotableTest < ViewComponent::TestCase
       component.with_tab do
         "Tab A"
       end
+
       component.with_tab do
         "Tab B"
       end
@@ -69,9 +75,11 @@ class SlotableTest < ViewComponent::TestCase
       component.with_item do
         "Item A"
       end
+
       component.with_item(highlighted: true) do
         "Item B"
       end
+
       component.with_item do
         "Item C"
       end
@@ -112,13 +120,14 @@ class SlotableTest < ViewComponent::TestCase
       end
     end
 
-    assert_text "No tabs provided"
-    assert_text "No items provided"
+    assert_text("No tabs provided")
+    assert_text("No items provided")
   end
 
   def test_renders_slots_via_with_slot_content_helper
     render_inline(
-      SlotsComponent.new
+      SlotsComponent
+        .new
         .with_title_content("This is my title!")
         .with_subtitle_content("This is my subtitle!")
         .with_tab_content("Tab A")
@@ -130,7 +139,7 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_renders_slots_template_raise_with_unknown_slot
-    assert_raises NoMethodError do
+    assert_raises(NoMethodError) do
       render_inline(SlotsComponent.new) do |component|
         component.with_foo { "Hello!" }
       end
@@ -138,12 +147,11 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_sub_component_raise_with_duplicate_slot_name
-    exception =
-      assert_raises ViewComponent::RedefinedSlotError do
-        SlotsComponent.renders_one :title
-      end
+    exception = assert_raises(ViewComponent::RedefinedSlotError) do
+      SlotsComponent.renders_one(:title)
+    end
 
-    assert_includes exception.message, "declares the title slot multiple times"
+    assert_includes(exception.message, "declares the title slot multiple times")
   end
 
   def test_sub_component_with_positional_args
@@ -168,13 +176,15 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_slot_with_component_delegate
-    render_inline SlotsDelegateComponent.new do |component|
+    render_inline(SlotsDelegateComponent.new) do |component|
       component.with_item do
         "Item A"
       end
+
       component.with_item(highlighted: true) do
         "Item B"
       end
+
       component.with_item do
         "Item C"
       end
@@ -188,26 +198,26 @@ class SlotableTest < ViewComponent::TestCase
   def test_slot_with_respond_to
     component = SlotsDelegateComponent.new
 
-    render_inline component do |c|
+    render_inline(component) do |c|
       c.with_item do
         "Item A"
       end
     end
 
-    assert component.items.first.respond_to?(:classes)
+    assert(component.items.first.respond_to?(:classes))
   end
 
   def test_slot_without_component_raises_no_method_error
     component = SlotsComponent.new
 
-    render_inline component do |c|
+    render_inline(component) do |c|
       c.with_title { "Title" }
       c.with_subtitle.with_content("Subtitle")
       c.with_footer { "Footer" }
     end
 
     default_component = SlotableDefaultComponent.new
-    render_inline default_component
+    render_inline(default_component)
 
     {
       block: component.title,
@@ -216,28 +226,28 @@ class SlotableTest < ViewComponent::TestCase
       default: default_component.header
     }.each do |kind, slot|
       error = assert_raises(NoMethodError) { slot.unknown_method }
-      assert_equal :unknown_method, error.name
-      assert slot.equal?(error.receiver), "#{kind} slot: raised on #{error.receiver.class}"
+      assert_equal(:unknown_method, error.name)
+      assert(slot.equal?(error.receiver), "#{kind} slot: raised on #{error.receiver.class}")
 
       error = assert_raises(NoMethodError) { slot.to_a }
-      assert slot.equal?(error.receiver), "#{kind} slot: to_a raised on #{error.receiver.class}"
+      assert(slot.equal?(error.receiver), "#{kind} slot: to_a raised on #{error.receiver.class}")
     end
   end
 
   def test_slot_forwards_kwargs_to_component
     component = SlotsComponent.new
 
-    render_inline component do |c|
+    render_inline(component) do |c|
       c.with_item do
         "Item A"
       end
     end
 
-    assert_equal component.items.first.method_with_kwargs(foo: :bar), {foo: :bar}
+    assert_equal(component.items.first.method_with_kwargs(foo: :bar), {foo: :bar})
   end
 
   def test_slot_with_collection
-    render_inline SlotsDelegateComponent.new do |component|
+    render_inline(SlotsDelegateComponent.new) do |component|
       component.with_items([{highlighted: false}, {highlighted: true}, {highlighted: false}]) do
         "My Item"
       end
@@ -249,8 +259,9 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_slot_with_collection_returns_slots
-    render_inline SlotsDelegateComponent.new do |component|
-      component.with_items([{highlighted: false}, {highlighted: true}, {highlighted: false}])
+    render_inline(SlotsDelegateComponent.new) do |component|
+      component
+        .with_items([{highlighted: false}, {highlighted: true}, {highlighted: false}])
         .each_with_index do |slot, index|
           slot.with_content("My Item #{index + 1}")
         end
@@ -264,7 +275,7 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_renders_nested_content_in_order
-    render_inline TitleWrapperComponent.new(title: "Hello world!")
+    render_inline(TitleWrapperComponent.new(title: "Hello world!"))
 
     assert_selector("h1", text: /Hello world/)
     assert_text(/Hello world/, count: 1)
@@ -277,7 +288,7 @@ class SlotableTest < ViewComponent::TestCase
     new_component_class = Class.new(ViewComponent::Base)
     # this returned:
     # [SlotsComponent::Subtitle, SlotsComponent::Tab...]
-    assert_empty new_component_class.registered_slots
+    assert_empty(new_component_class.registered_slots)
   end
 
   def test_renders_slots_with_before_render_hook
@@ -289,6 +300,7 @@ class SlotableTest < ViewComponent::TestCase
       component.with_greeting do
         "John Doe"
       end
+
       component.with_greeting do
         "Jane Doe"
       end
@@ -334,14 +346,15 @@ class SlotableTest < ViewComponent::TestCase
 
   def test_slot_with_nested_blocks_content_selectable_true
     render_inline(NestedSharedState::TableComponent.new(selectable: true)) do |table_card|
-      table_card.with_header(
-        "regular_argument",
-        class_names: "table__header extracted_kwarg",
-        data: {splatted_kwarg: "splatted_keyword_argument"}
-      ) do |header|
-        header.with_cell { "Cell1" }
-        header.with_cell(class_names: "-has-sort") { "Cell2" }
-      end
+      table_card
+        .with_header(
+          "regular_argument",
+          class_names: "table__header extracted_kwarg",
+          data: {splatted_kwarg: "splatted_keyword_argument"}
+        ) do |header|
+          header.with_cell { "Cell1" }
+          header.with_cell(class_names: "-has-sort") { "Cell2" }
+        end
     end
 
     assert_selector("div.table div.table__header div.table__cell", text: "Cell1")
@@ -351,13 +364,13 @@ class SlotableTest < ViewComponent::TestCase
     assert_selector("div.table div.table__header span", text: "Selectable")
 
     # Check regular arguments
-    assert_selector('div.table div.table__header[data-argument="regular_argument"]')
+    assert_selector("div.table div.table__header[data-argument=\"regular_argument\"]")
 
     # Check extracted keyword argument
     assert_selector("div.table div.table__header.extracted_kwarg")
 
     # Check splatted keyword arguments
-    assert_selector('div.table div.table__header[data-splatted-kwarg="splatted_keyword_argument"]')
+    assert_selector("div.table div.table__header[data-splatted-kwarg=\"splatted_keyword_argument\"]")
   end
 
   def test_slot_with_nested_blocks_content_selectable_false
@@ -376,58 +389,54 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_component_raises_when_given_content_slot_name
-    exception =
-      assert_raises ViewComponent::ContentSlotNameError do
-        Class.new(ViewComponent::Base) do
-          renders_one :content
-        end
-      end
-
-    assert_includes exception.message, "declares a slot named content"
-    assert_includes exception.message, "without having to create"
-  end
-
-  def test_component_raises_when_given_invalid_slot_name
-    exception =
-      assert_raises ViewComponent::ReservedSingularSlotNameError do
-        Class.new(ViewComponent::Base) do
-          renders_one :render
-        end
-      end
-
-    assert_includes exception.message, "declares a slot named render"
-  end
-
-  def test_component_raises_when_given_one_slot_name_ending_with_question_mark
-    exception =
-      assert_raises ViewComponent::SlotPredicateNameError do
-        Class.new(ViewComponent::Base) do
-          renders_one :item?
-        end
-      end
-
-    assert_includes exception.message, "declares a slot named item?, which ends with a question mark"
-  end
-
-  def test_component_raises_when_given_invalid_slot_name_for_has_many
-    exception = assert_raises ViewComponent::ReservedPluralSlotNameError do
+    exception = assert_raises(ViewComponent::ContentSlotNameError) do
       Class.new(ViewComponent::Base) do
-        renders_many :contents
+        renders_one(:content)
       end
     end
 
-    assert_includes exception.message, "declares a slot named contents"
+    assert_includes(exception.message, "declares a slot named content")
+    assert_includes(exception.message, "without having to create")
+  end
+
+  def test_component_raises_when_given_invalid_slot_name
+    exception = assert_raises(ViewComponent::ReservedSingularSlotNameError) do
+      Class.new(ViewComponent::Base) do
+        renders_one(:render)
+      end
+    end
+
+    assert_includes(exception.message, "declares a slot named render")
+  end
+
+  def test_component_raises_when_given_one_slot_name_ending_with_question_mark
+    exception = assert_raises(ViewComponent::SlotPredicateNameError) do
+      Class.new(ViewComponent::Base) do
+        renders_one(:item?)
+      end
+    end
+
+    assert_includes(exception.message, "declares a slot named item?, which ends with a question mark")
+  end
+
+  def test_component_raises_when_given_invalid_slot_name_for_has_many
+    exception = assert_raises(ViewComponent::ReservedPluralSlotNameError) do
+      Class.new(ViewComponent::Base) do
+        renders_many(:contents)
+      end
+    end
+
+    assert_includes(exception.message, "declares a slot named contents")
   end
 
   def test_component_raises_when_given_many_slot_name_ending_with_question_mark
-    exception =
-      assert_raises ViewComponent::SlotPredicateNameError do
-        Class.new(ViewComponent::Base) do
-          renders_many :items?
-        end
+    exception = assert_raises(ViewComponent::SlotPredicateNameError) do
+      Class.new(ViewComponent::Base) do
+        renders_many(:items?)
       end
+    end
 
-    assert_includes exception.message, "declares a slot named items?, which ends with a question mark"
+    assert_includes(exception.message, "declares a slot named items?, which ends with a question mark")
   end
 
   def test_renders_pass_through_slot_using_with_content
@@ -458,17 +467,16 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_raises_if_using_both_block_content_and_with_content
-    error =
-      assert_raises ViewComponent::DuplicateSlotContentError do
-        component = SlotsComponent.new
-        slot = component.with_title("some_argument")
-        slot.with_content("This is my title!")
-        slot.__vc_content_block = "some block"
+    error = assert_raises(ViewComponent::DuplicateSlotContentError) do
+      component = SlotsComponent.new
+      slot = component.with_title("some_argument")
+      slot.with_content("This is my title!")
+      slot.__vc_content_block = "some block"
 
-        render_inline(component)
-      end
+      render_inline(component)
+    end
 
-    assert_includes error.message, "It looks like a block was provided after calling"
+    assert_includes(error.message, "It looks like a block was provided after calling")
   end
 
   def test_renders_lambda_slot_with_no_args
@@ -482,10 +490,12 @@ class SlotableTest < ViewComponent::TestCase
       assert_selector("h1", text: "Title 1")
       assert_selector(".item-content", text: "Item 1")
     end
+
     assert_selector(".item") do
       assert_selector("h1", text: "Title 2")
       assert_selector(".item-content", text: "Item 2")
     end
+
     assert_selector(".item") do
       assert_selector("h1", text: "Title 3")
       assert_selector(".item-content", text: "Item 3")
@@ -563,18 +573,21 @@ class SlotableTest < ViewComponent::TestCase
   def test_polymorphic_slot_setter_collision
     error = assert_raises(ViewComponent::AlreadyDefinedPolymorphicSlotSetterError) do
       Class.new(ViewComponent::Base) do
-        renders_one :foo
+        renders_one(:foo)
 
-        renders_one :field, types: {
-          text: nil,
-          select: {as: :foo}
-        }
+        renders_one(
+          :field,
+          types: {
+            text: nil,
+            select: {as: :foo}
+          }
+        )
       end
     end
 
     assert_equal(
       "A method called 'with_foo' already exists and would be overwritten by the 'foo' polymorphic " \
-      "slot setter.\n\nPlease choose a different setter name.",
+        "slot setter.\n\nPlease choose a different setter name.",
       error.message
     )
   end
@@ -632,7 +645,7 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_polymorphic_slot_non_member
-    assert_raises NoMethodError do
+    assert_raises(NoMethodError) do
       render_inline(PolymorphicSlotComponent.new) do |component|
         component.with_item_non_existent
       end
@@ -640,42 +653,42 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_singular_polymorphic_slot_raises_on_redefinition
-    error = assert_raises ViewComponent::ContentAlreadySetForPolymorphicSlotError do
+    error = assert_raises(ViewComponent::ContentAlreadySetForPolymorphicSlotError) do
       render_inline(PolymorphicSlotComponent.new) do |component|
         component.with_header_standard { "standard" }
         component.with_header_special { "special" }
       end
     end
 
-    assert_includes error.message, "has already been provided"
+    assert_includes(error.message, "has already been provided")
   end
 
   def test_invalid_slot_definition_raises_error
-    error = assert_raises ViewComponent::InvalidSlotDefinitionError do
+    error = assert_raises(ViewComponent::InvalidSlotDefinitionError) do
       Class.new(ViewComponent::Base) do
-        renders_many :items, :foo
+        renders_many(:items, :foo)
       end
     end
 
-    assert_includes error.message, "Invalid slot definition"
+    assert_includes(error.message, "Invalid slot definition")
   end
 
   def test_component_delegation_slots_work_with_helpers
     PartialHelper::State.reset
 
     assert_nothing_raised do
-      render_inline WrapperComponent.new do |wrapper|
+      render_inline(WrapperComponent.new) do |wrapper|
         wrapper.render(PartialSlotHelperComponent.new) do |component|
-          component.with_header {}
+          component.with_header { }
         end
       end
     end
 
-    assert_equal 1, PartialHelper::State.calls
+    assert_equal(1, PartialHelper::State.calls)
   end
 
   def test_lambda_slot_content_can_be_provided_via_a_block
-    render_inline LambdaSlotComponent.new do |component|
+    render_inline(LambdaSlotComponent.new) do |component|
       component.with_header(classes: "some-class") do
         "This is a header!"
       end
@@ -685,25 +698,25 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_raises_error_on_conflicting_slot_names
-    error = assert_raises ViewComponent::RedefinedSlotError do
+    error = assert_raises(ViewComponent::RedefinedSlotError) do
       Class.new(ViewComponent::Base) do
-        renders_one :conflicting_item
-        renders_many :conflicting_items
+        renders_one(:conflicting_item)
+        renders_many(:conflicting_items)
       end
     end
 
-    assert_includes error.message, "conflicting_item slot multiple times"
+    assert_includes(error.message, "conflicting_item slot multiple times")
   end
 
   def test_raises_error_on_conflicting_slot_names_in_reverse_order
-    error = assert_raises ViewComponent::RedefinedSlotError do
+    error = assert_raises(ViewComponent::RedefinedSlotError) do
       Class.new(ViewComponent::Base) do
-        renders_many :conflicting_items
-        renders_one :conflicting_item
+        renders_many(:conflicting_items)
+        renders_one(:conflicting_item)
       end
     end
 
-    assert_includes error.message, "conflicting_items slot multiple times"
+    assert_includes(error.message, "conflicting_items slot multiple times")
   end
 
   def test_slots_dont_interfere_with_content
@@ -718,58 +731,57 @@ class SlotableTest < ViewComponent::TestCase
     component = SlottedContentParentComponent.new
     component.with_child.with_content("Content")
 
-    assert component.children.first.content?
+    assert(component.children.first.content?)
   end
 
   def test_block_content_inside_slotted_component
     component = SlottedContentParentComponent.new
     component.with_child { "Content" }
 
-    assert component.children.first.content?
+    assert(component.children.first.content?)
   end
 
   def test_lambda_slot_content
     component = LambdaSlotComponent.new
     component.with_header(classes: "some-class")
 
-    assert component.header.content?
+    assert(component.header.content?)
   end
 
   def test_pass_through_slot_content
     component = SlotsComponent.new
     component.with_title("some_argument").with_content("This is my title!")
 
-    assert component.title.content?
+    assert(component.title.content?)
   end
 
   def test_slot_with_content_shorthand
     component = SlotsComponent.new
     component.with_title_content("This is my title!")
 
-    assert component.title.content?
+    assert(component.title.content?)
   end
 
   def test_slot_with_unplurialized_name
-    exception =
-      assert_raises ViewComponent::UncountableSlotNameError do
-        Class.new(ViewComponent::Base) do
-          renders_many :series
-        end
-      end
-
-    assert_includes exception.message, ""
-  end
-
-  def test_slot_names_cannot_start_with_call_
-    assert_raises ViewComponent::InvalidSlotNameError do
+    exception = assert_raises(ViewComponent::UncountableSlotNameError) do
       Class.new(ViewComponent::Base) do
-        renders_one :call_out_title
+        renders_many(:series)
       end
     end
 
-    assert_raises ViewComponent::InvalidSlotNameError do
+    assert_includes(exception.message, "")
+  end
+
+  def test_slot_names_cannot_start_with_call_
+    assert_raises(ViewComponent::InvalidSlotNameError) do
       Class.new(ViewComponent::Base) do
-        renders_many :call_out_titles
+        renders_one(:call_out_title)
+      end
+    end
+
+    assert_raises(ViewComponent::InvalidSlotNameError) do
+      Class.new(ViewComponent::Base) do
+        renders_many(:call_out_titles)
       end
     end
   end
@@ -777,27 +789,27 @@ class SlotableTest < ViewComponent::TestCase
   def test_slot_names_can_start_with_call
     assert_nothing_raised do
       Class.new(ViewComponent::Base) do
-        renders_one :callhome_et
+        renders_one(:callhome_et)
       end
     end
   end
 
   def test_inline_html_escape_with_integer
     assert_nothing_raised do
-      render_inline InlineIntegerComponent.new
+      render_inline(InlineIntegerComponent.new)
     end
   end
 
   def test_forwarded_slot_renders_correctly
     render_inline(ForwardingSlotWrapperComponent.new)
 
-    assert_text "Target content", count: 1
+    assert_text("Target content", count: 1)
   end
 
   def test_slotable_default
     render_inline(SlotableDefaultComponent.new)
 
-    assert_text "hello,world!", count: 1
+    assert_text("hello,world!", count: 1)
   end
 
   def test_slotable_default_override
@@ -806,13 +818,13 @@ class SlotableTest < ViewComponent::TestCase
 
     render_inline(component)
 
-    assert_text "foo", count: 1
+    assert_text("foo", count: 1)
   end
 
   def test_slotable_default_instance
     render_inline(SlotableDefaultInstanceComponent.new)
 
-    assert_text "hello,world!", count: 1
+    assert_text("hello,world!", count: 1)
   end
 
   class DefaultHeaderBodyComponent < ViewComponent::Base
@@ -837,31 +849,31 @@ class SlotableTest < ViewComponent::TestCase
   def test_default_slot_preserves_configuration_between_accesses
     render_inline(ConfiguredDefaultHeaderComponent.new)
 
-    assert_text "configured header", count: 2
+    assert_text("configured header", count: 2)
   end
 
   def test_default_slot_memoizes_rendered_content
     render_inline(DefaultHeaderComponent.new)
 
-    assert_text "default header", count: 2
+    assert_text("default header", count: 2)
   end
 
   def test_default_slot_can_be_overridden_after_it_is_read
     DefaultHeaderComponent.__vc_compile(raise_errors: true)
     component = DefaultHeaderComponent.new
-    assert_same component.header, component.header
+    assert_same(component.header, component.header)
     component.with_header_content("override")
 
     render_inline(component)
 
-    assert_text "override", count: 2
-    refute_text "default header"
+    assert_text("override", count: 2)
+    refute_text("default header")
   end
 
   def test_default_slot_method_visibility
     %i[public protected private].each do |visibility|
       component = Class.new(ViewComponent::Base) do
-        renders_one :header
+        renders_one(:header)
         define_method(:default_header) { "default" }
         send(visibility, :default_header)
       end
@@ -869,32 +881,33 @@ class SlotableTest < ViewComponent::TestCase
       component.__vc_register_default_slots
 
       if visibility == :private
-        assert_nil component.registered_slots[:header][:default_method]
+        assert_nil(component.registered_slots[:header][:default_method])
       else
-        assert_equal :default_header, component.registered_slots[:header][:default_method]
+        assert_equal(:default_header, component.registered_slots[:header][:default_method])
       end
     end
   end
 
   def test_inherited_default_slot_methods_are_updated_when_removed
     parent = Class.new(ViewComponent::Base) do
-      renders_one :header
+      renders_one(:header)
       define_method(:default_header) { "default" }
     end
+
     parent.__vc_register_default_slots
     component = Class.new(parent)
     component.__vc_register_default_slots
-    assert_equal :default_header, component.registered_slots[:header][:default_method]
+    assert_equal(:default_header, component.registered_slots[:header][:default_method])
 
     component.undef_method(:default_header)
     component.__vc_register_default_slots
-    assert_nil component.registered_slots[:header][:default_method]
-    assert_equal :default_header, parent.registered_slots[:header][:default_method]
-    assert_equal "default", parent.new.header.to_s
+    assert_nil(component.registered_slots[:header][:default_method])
+    assert_equal(:default_header, parent.registered_slots[:header][:default_method])
+    assert_equal("default", parent.new.header.to_s)
   end
 
   def test_subclass_default_slots_do_not_change_parent_or_sibling_slots
-    parent = Class.new(ViewComponent::Base) { renders_one :header }
+    parent = Class.new(ViewComponent::Base) { renders_one(:header) }
     parent.__vc_register_default_slots
     sibling = Class.new(parent)
     child = Class.new(parent) do
@@ -903,16 +916,16 @@ class SlotableTest < ViewComponent::TestCase
 
     child.__vc_register_default_slots
 
-    assert_nil parent.registered_slots[:header][:default_method]
-    assert_nil sibling.registered_slots[:header][:default_method]
-    assert_nil parent.new.header
-    assert_nil sibling.new.header
-    assert_equal "child default", child.new.header.to_s
+    assert_nil(parent.registered_slots[:header][:default_method])
+    assert_nil(sibling.registered_slots[:header][:default_method])
+    assert_nil(parent.new.header)
+    assert_nil(sibling.new.header)
+    assert_equal("child default", child.new.header.to_s)
 
     parent.__vc_register_default_slots
     sibling.__vc_register_default_slots
 
-    assert_equal "child default", child.new.header.to_s
+    assert_equal("child default", child.new.header.to_s)
   end
 
   def test_slot_name_can_be_overriden
@@ -946,7 +959,10 @@ class SlotableTest < ViewComponent::TestCase
   end
 
   def test_slot_name_methods_are_not_shared_accross_components
-    assert_not_equal SlotsComponent.instance_method(:title).owner, SlotNameOverrideComponent::OtherComponent.instance_method(:title).owner
+    assert_not_equal(
+      SlotsComponent.instance_method(:title).owner,
+      SlotNameOverrideComponent::OtherComponent.instance_method(:title).owner
+    )
   end
 
   def test_slot_predicate_before_render_does_not_poison_content_cache
@@ -956,7 +972,7 @@ class SlotableTest < ViewComponent::TestCase
     # Accessing a slot predicate before render_in triggers content evaluation
     # via __vc_get_slot. Without the fix, this caches a nil @__vc_content that
     # persists through render_in, causing the content block to be silently ignored.
-    assert component.header?
+    assert(component.header?)
 
     render_inline(component) do
       "Body content from block"
