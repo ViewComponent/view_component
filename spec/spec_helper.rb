@@ -22,6 +22,7 @@ end
 ENV["RAILS_ENV"] = "test"
 
 require "view_component/deprecation"
+
 ViewComponent::Deprecation.behavior = :silence
 
 require File.expand_path("../../test/sandbox/config/environment.rb", __FILE__)
@@ -38,7 +39,7 @@ Capybara.register_driver(:system_test_driver) do |app|
 end
 
 RSpec.configure do |config|
-  config.include ViewComponent::TestHelpers
-  config.include ViewComponent::SystemSpecHelpers, type: :feature
-  config.include ViewComponent::SystemSpecHelpers, type: :system
+  config.include(ViewComponent::TestHelpers)
+  config.include(ViewComponent::SystemSpecHelpers, type: :feature)
+  config.include(ViewComponent::SystemSpecHelpers, type: :system)
 end

@@ -59,21 +59,22 @@ class InstrumentationTest < ViewComponent::TestCase
     Rails.cache.clear
     with_config_option(:perform_caching, true, config_entrypoint: ActionController::Base) do
       events = []
-      callback = ->(*args) { events << args.last }
+      callback = -> (*args) { events << args.last }
       ActiveSupport::Notifications.subscribed(callback, "render.view_component") do
         render_inline(CacheableComponent.new(title: "instrumented"))
-        assert_equal 1, events.size
-        assert_match "cacheable_component.html.erb", events.first[:view_identifier]
-        assert_text "instrumented"
+        assert_equal(1, events.size)
+        assert_match("cacheable_component.html.erb", events.first[:view_identifier])
+        assert_text("instrumented")
 
         events.clear
         render_inline(CacheableComponent.new(title: "instrumented"))
-        assert_equal 1, events.size
-        assert_equal "CacheableComponent", events.first[:name]
-        assert_nil events.first[:view_identifier]
-        assert_text "instrumented"
+        assert_equal(1, events.size)
+        assert_equal("CacheableComponent", events.first[:name])
+        assert_nil(events.first[:view_identifier])
+        assert_text("instrumented")
       end
     end
+
   ensure
     Rails.cache.clear
   end
@@ -81,14 +82,14 @@ class InstrumentationTest < ViewComponent::TestCase
   def test_self_caching_emits_one_render_event_when_caching_is_disabled
     with_config_option(:perform_caching, false, config_entrypoint: ActionController::Base) do
       events = []
-      callback = ->(*args) { events << args.last }
+      callback = -> (*args) { events << args.last }
       ActiveSupport::Notifications.subscribed(callback, "render.view_component") do
         render_inline(CacheableComponent.new(title: "uncached"))
       end
 
-      assert_equal 1, events.size
-      assert_match "cacheable_component.html.erb", events.first[:view_identifier]
-      assert_text "uncached"
+      assert_equal(1, events.size)
+      assert_match("cacheable_component.html.erb", events.first[:view_identifier])
+      assert_text("uncached")
     end
   end
 end

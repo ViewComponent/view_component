@@ -19,6 +19,7 @@ module ViewComponent
       rendered = components.map! do |component|
         component.render_in(view_context, &block)
       end
+
       safe_join(rendered, rendered_spacer(view_context))
     end
 

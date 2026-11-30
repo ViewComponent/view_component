@@ -23,8 +23,10 @@ selected_methods = Minitest::Runnable.runnables.to_h do |klass|
     definitions["#{klass.name}##{name}"] = definition["definition"] if definition
     definition
   end
+
   [klass, selected]
 end
+
 selected_methods.each { |klass, methods| klass.define_singleton_method(:runnable_methods) { methods } }
 
 reporter_class = Class.new(Minitest::AbstractReporter) do
@@ -43,11 +45,15 @@ reporter_class = Class.new(Minitest::AbstractReporter) do
     else
       "failed"
     end
-    @results << {
-      "id" => id, "definition" => definitions.fetch(id), "status" => status,
-      "assertions" => result.assertions,
-      "failures" => result.failures.map { |failure| {"class" => failure.class.name, "message" => failure.message} }
-    }
+
+    @results <<
+      {
+        "id" => id,
+        "definition" => definitions.fetch(id),
+        "status" => status,
+        "assertions" => result.assertions,
+        "failures" => result.failures.map { |failure| {"class" => failure.class.name, "message" => failure.message} }
+      }
     write_results(false)
   end
 
@@ -65,6 +71,7 @@ File.write(result_path, JSON.generate("tests" => []))
 Minitest.singleton_class.define_method(:plugin_regression_check_init) do |_options|
   reporter << reporter_class.new
 end
+
 Minitest.extensions << "regression_check"
 ARGV.replace(["--seed", "0"])
 Minitest.autorun

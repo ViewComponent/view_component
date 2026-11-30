@@ -35,6 +35,7 @@ class PerformanceApp < Rails::Application
   config.secret_key_base = "performance"
   config.logger = Logger.new(nil)
 end
+
 PerformanceApp.initialize!
 
 module Performance
@@ -48,6 +49,7 @@ end
 
 class BenchmarksController < ActionController::Base
 end
+
 BenchmarksController.view_paths = [File.expand_path("views", __dir__)]
 view = BenchmarksController.new.view_context
 
@@ -73,18 +75,21 @@ time = lambda do |block, iterations|
   iterations.times(&block)
   (clock.call - start) / iterations
 end
+
 allocations = lambda do |block|
   block.call
   before = GC.stat(:total_allocated_objects)
   block.call
   GC.stat(:total_allocated_objects) - before
 end
+
 iterations_for = lambda do |block|
   iterations = 1
   iterations *= 2 while time.call(block, iterations) * iterations < sample_seconds / 4
   iterations * 4
 end
-median = ->(values) { values.sort[values.size / 2] }
+
+median = -> (values) { values.sort[values.size / 2] }
 
 measure = lambda do |name, reference, scenario|
   [reference, scenario].each { |block| 3.times(&block) }
@@ -99,6 +104,7 @@ measure = lambda do |name, reference, scenario|
       scenario_time = time.call(scenario, scenario_iterations)
       reference_time = time.call(reference, reference_iterations)
     end
+
     [reference_time, scenario_time]
   end
 
@@ -113,7 +119,15 @@ measure = lambda do |name, reference, scenario|
     "reference_allocations" => allocations.call(reference),
     "component_allocations" => allocations.call(scenario)
   }
-  puts format("%-20s ratio %.3f  component %.3fms  partial %.3fms", name, ratio, result["component_ms"], result["reference_ms"])
+  puts(
+    format(
+      "%-20s ratio %.3f  component %.3fms  partial %.3fms",
+      name,
+      ratio,
+      result["component_ms"],
+      result["reference_ms"]
+    )
+  )
   result
 end
 
@@ -128,9 +142,12 @@ Dir.mktmpdir do |root|
   # Every component has a Slim counterpart, so non-ERB templates are covered too.
   render_call = lambda do |i|
     case i % 3
-    when 0 then "render Sidecar#{i}Component.new(name: 'x')"
-    when 1 then "render(Inline#{i}Component.new) { 'x' }"
-    else "render Slots#{i}Component.new"
+    when 0
+      "render Sidecar#{i}Component.new(name: 'x')"
+    when 1
+      "render(Inline#{i}Component.new) { 'x' }"
+    else
+      "render Slots#{i}Component.new"
     end
   end
 
@@ -143,20 +160,68 @@ Dir.mktmpdir do |root|
   shared_renders = shared_components.flat_map do |i|
     [render_call.call(i), "render Slim#{i}Component.new(name: 'x')"]
   end
-  File.write(File.join(components, "shared_component_helpers.rb"), <<~RUBY)
-    module SharedComponentHelpers
-      def shared_components
-    #{shared_renders.map { |render| "    #{render}" }.join("\n")}
+
+  File.write(
+    File.join(components, "shared_component_helpers.rb"),
+    <<~RUBY
+      module SharedComponentHelpers
+        def shared_components
+      #{shared_renders.map { |render| "    #{render}" }.join("\n")}
+        end
       end
-    end
-  RUBY
+    RUBY
+  )
 
   component_count.times do |i|
     rendered = render_call.call(i.zero? ? 1 : (i - 1) / 2)
     case i % 3
     when 0
-      File.write(File.join(components, "sidecar#{i}_component.rb"), <<~RUBY)
-        class Sidecar#{i}Component < ViewComponent::Base
+      File.write(
+        File.join(components, "sidecar#{i}_component.rb"),
+        <<~RUBY
+          class Sidecar#{i}Component < ViewComponent::Base
+            include SharedComponentHelpers
+
+            def initialize(name:)
+              @name = name
+            end
+          end
+        RUBY
+      )
+      File.write(File.join(components, "sidecar#{i}_component.html.erb"), "<p><%= @name %></p><%= #{rendered} %>\n")
+    when 1
+      File.write(
+        File.join(components, "inline#{i}_component.rb"),
+        <<~RUBY
+          class Inline#{i}Component < ViewComponent::Base
+            include SharedComponentHelpers
+
+            erb_template "<p><%= content %></p><%= #{rendered} %>"
+          end
+        RUBY
+      )
+    else
+      File.write(
+        File.join(components, "slots#{i}_component.rb"),
+        <<~RUBY
+          class Slots#{i}Component < ViewComponent::Base
+            include SharedComponentHelpers
+
+            renders_one :header
+            renders_many :items
+          end
+        RUBY
+      )
+      File.write(
+        File.join(components, "slots#{i}_component.html.erb"),
+        "<%= header %><% items.each do |item| %><%= item %><% end %><%= #{rendered} %>\n"
+      )
+    end
+
+    File.write(
+      File.join(components, "slim#{i}_component.rb"),
+      <<~RUBY
+        class Slim#{i}Component < ViewComponent::Base
           include SharedComponentHelpers
 
           def initialize(name:)
@@ -164,40 +229,15 @@ Dir.mktmpdir do |root|
           end
         end
       RUBY
-      File.write(File.join(components, "sidecar#{i}_component.html.erb"), "<p><%= @name %></p><%= #{rendered} %>\n")
-    when 1
-      File.write(File.join(components, "inline#{i}_component.rb"), <<~RUBY)
-        class Inline#{i}Component < ViewComponent::Base
-          include SharedComponentHelpers
-
-          erb_template "<p><%= content %></p><%= #{rendered} %>"
-        end
-      RUBY
-    else
-      File.write(File.join(components, "slots#{i}_component.rb"), <<~RUBY)
-        class Slots#{i}Component < ViewComponent::Base
-          include SharedComponentHelpers
-
-          renders_one :header
-          renders_many :items
-        end
-      RUBY
-      File.write(File.join(components, "slots#{i}_component.html.erb"), "<%= header %><% items.each do |item| %><%= item %><% end %><%= #{rendered} %>\n")
-    end
-
-    File.write(File.join(components, "slim#{i}_component.rb"), <<~RUBY)
-      class Slim#{i}Component < ViewComponent::Base
-        include SharedComponentHelpers
-
-        def initialize(name:)
-          @name = name
-        end
-      end
-    RUBY
-    File.write(File.join(components, "slim#{i}_component.html.slim"), "p = @name\n== render Slim#{i.zero? ? 1 : (i - 1) / 2}Component.new(name: 'x')\n")
+    )
+    File.write(
+      File.join(components, "slim#{i}_component.html.slim"),
+      "p = @name\n== render Slim#{i.zero? ? 1 : (i - 1) / 2}Component.new(name: 'x')\n"
+    )
   end
 
   require File.join(components, "shared_component_helpers")
+
   Dir[File.join(components, "*_component.rb")].sort.each { |file| require file }
 
   # New lookup contexts are essential: existing contexts retain their digest
@@ -207,16 +247,23 @@ Dir.mktmpdir do |root|
     finder = ActionView::LookupContext.new(BenchmarksController.view_paths, formats: [:html])
     block.call(finder)
   end
+
   digest_reference = proc do
     cold_digest.call { |finder| ActionView::Digestor.digest(name: "benchmarks/_partial", finder: finder) }
   end
+
   digest_scenario = proc do
     cold_digest.call { |finder| Sidecar0Component.cache_digest(finder: finder) }
   end
+
   results["cold_digest"] = measure.call("cold_digest", digest_reference, digest_scenario)
 
   boot = lambda do
-    output = IO.popen({"VIEW_COMPONENT_LIB" => view_component_lib}, [RbConfig.ruby, File.expand_path("boot.rb", __dir__), root], &:read)
+    output = IO.popen(
+      {"VIEW_COMPONENT_LIB" => view_component_lib},
+      [RbConfig.ruby, File.expand_path("boot.rb", __dir__), root],
+      &:read
+    )
     raise "boot failed" unless $?.success?
     JSON.parse(output)
   end
@@ -232,7 +279,15 @@ Dir.mktmpdir do |root|
     "reference_allocations" => median.call(samples.map { |sample| sample["rest"]["allocations"] }),
     "component_allocations" => median.call(samples.map { |sample| sample["view_component"]["allocations"] })
   }
-  puts format("%-20s ratio %.3f  view_component %.3fms  rest of boot %.3fms", "boot", result["ratio"], result["component_ms"], result["reference_ms"])
+  puts(
+    format(
+      "%-20s ratio %.3f  view_component %.3fms  rest of boot %.3fms",
+      "boot",
+      result["ratio"],
+      result["component_ms"],
+      result["reference_ms"]
+    )
+  )
   results["boot"] = result
 
   # Non-template directories also contribute to the polling watcher's glob cost.
@@ -249,6 +304,7 @@ Dir.mktmpdir do |root|
     raise "executor benchmark failed" unless $?.success?
     JSON.parse(output)
   end
+
   reference_run, component_run = executor_runs
   reference_samples, component_samples = executor_runs.map { |run| run.fetch("samples") }
   ratios = reference_samples.zip(component_samples).map { |ref, component| component["seconds"] / ref["seconds"] }
@@ -261,7 +317,15 @@ Dir.mktmpdir do |root|
     "reference_allocations" => median.call(reference_samples.map { |sample| sample["allocations"] }),
     "component_allocations" => median.call(component_samples.map { |sample| sample["allocations"] })
   }
-  puts format("%-20s ratio %.3f  view_component %.3fms  rails %.3fms", "executor", result["ratio"], result["component_ms"], result["reference_ms"])
+  puts(
+    format(
+      "%-20s ratio %.3f  view_component %.3fms  rails %.3fms",
+      "executor",
+      result["ratio"],
+      result["component_ms"],
+      result["reference_ms"]
+    )
+  )
   results["executor"] = result
 end
 

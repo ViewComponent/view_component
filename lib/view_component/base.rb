@@ -61,6 +61,7 @@ module ViewComponent
           module_parent_config = module_parent.config.try(:view_component)
           return module_parent_config if module_parent_config
         end
+
         ViewComponent::Config.current
       end
     end
@@ -131,6 +132,7 @@ module ViewComponent
       else
         __vc_render_uncached(view_context, &block)
       end
+
     ensure
       @__vc_rendered = true
     end
@@ -162,7 +164,8 @@ module ViewComponent
     #
     # When rendering the parent inside an .erb template, use `#render_parent` instead.
     def render_parent_to_string
-      @__vc_parent_render_level ||= 0 # ensure a good starting value
+      # ensure a good starting value
+      @__vc_parent_render_level ||= 0
       old_current_template = @current_template
 
       begin
@@ -297,15 +300,25 @@ module ViewComponent
 
     if defined?(Rails.env) && (::Rails.env.development? || ::Rails.env.test?)
       # @private
-      def method_missing(method_name, *args) # rubocop:disable Style/MissingRespondToMissing
+      # rubocop:disable Style/MissingRespondToMissing
+      def method_missing(method_name, *args)
+        # rubocop:enable Style/MissingRespondToMissing
         super
-      rescue => e # rubocop:disable Style/RescueStandardError
-        e.set_backtrace e.backtrace.tap(&:shift)
-        raise e, <<~MESSAGE.chomp if view_context && e.is_a?(NameError) && helpers.respond_to?(method_name)
-          #{e.message}
+        # rubocop:disable Style/RescueStandardError
+      rescue => e
+        # rubocop:enable Style/RescueStandardError
+        e.set_backtrace(e.backtrace.tap(&:shift))
+        if view_context && e.is_a?(NameError) && helpers.respond_to?(method_name)
+          raise(
+            e,
+            <<~MESSAGE
+              #{e.message}
 
-          You may be trying to call a method provided as a view helper. Did you mean `helpers.#{method_name}`?
-        MESSAGE
+              You may be trying to call a method provided as a view helper. Did you mean `helpers.#{method_name}`?
+            MESSAGE
+              .chomp
+          )
+        end
 
         raise
       end
@@ -353,14 +366,13 @@ module ViewComponent
       @__vc_content_evaluated = true
       return @__vc_content if defined?(@__vc_content)
 
-      @__vc_content =
-        if __vc_render_in_block_provided?
-          with_captured_virtual_path(@old_virtual_path) do
-            view_context.capture(self, &@__vc_render_in_block)
-          end
-        elsif __vc_content_set_by_with_content_defined?
-          @__vc_content_set_by_with_content
+      @__vc_content = if __vc_render_in_block_provided?
+        with_captured_virtual_path(@old_virtual_path) do
+          view_context.capture(self, &@__vc_render_in_block)
         end
+      elsif __vc_content_set_by_with_content_defined?
+        @__vc_content_set_by_with_content
+      end
     end
 
     # Whether `content` has been passed to the component.
@@ -465,7 +477,9 @@ module ViewComponent
           end
         end
 
-        if ActionView::Base.annotate_rendered_view_with_filenames && current_template.inline_call? && request&.format == :html
+        if ActionView::Base.annotate_rendered_view_with_filenames &&
+            current_template.inline_call? &&
+            request&.format == :html
           identifier = defined?(Rails.root) ? self.class.identifier.sub("#{Rails.root}/", "") : self.class.identifier
           value = "<!-- BEGIN #{identifier} -->".html_safe + value + "<!-- END #{identifier} -->".html_safe
         end
@@ -474,6 +488,7 @@ module ViewComponent
       else
         "".html_safe
       end
+
     ensure
       view_context.instance_variable_set(:@virtual_path, old_virtual_path)
       @current_template = old_current_template
@@ -498,19 +513,25 @@ module ViewComponent
 
     def __vc_safe_output_preamble
       __vc_maybe_escape_html(output_preamble) do
-        Kernel.warn("WARNING: The #{self.class} component was provided an HTML-unsafe preamble. The preamble will be automatically escaped, but you may want to investigate.")
+        Kernel.warn(
+          "WARNING: The #{self.class} component was provided an HTML-unsafe preamble. The preamble will be automatically escaped, but you may want to investigate."
+        )
       end
     end
 
     def __vc_safe_output_postamble
       __vc_maybe_escape_html(output_postamble) do
-        Kernel.warn("WARNING: The #{self.class} component was provided an HTML-unsafe postamble. The postamble will be automatically escaped, but you may want to investigate.")
+        Kernel.warn(
+          "WARNING: The #{self.class} component was provided an HTML-unsafe postamble. The postamble will be automatically escaped, but you may want to investigate."
+        )
       end
     end
 
     def __vc_safe_around_render_output(output)
       __vc_maybe_escape_html(output) do
-        Kernel.warn("WARNING: The #{self.class} component's around_render returned an HTML-unsafe string. The output will be automatically escaped, but you may want to investigate.")
+        Kernel.warn(
+          "WARNING: The #{self.class} component's around_render returned an HTML-unsafe string. The output will be automatically escaped, but you may want to investigate."
+        )
       end
     end
 
@@ -652,12 +673,11 @@ module ViewComponent
         # end
         #
         # Without this, `MyOtherComponent` will not look for `my_component/my_other_component.html.erb`
-        nested_component_files =
-          if name.include?("::") && component_name != filename
-            __vc_files_ending_with(extensions, "#{directory}/#{filename}/#{component_name}.*")
-          else
-            []
-          end
+        nested_component_files = if name.include?("::") && component_name != filename
+          __vc_files_ending_with(extensions, "#{directory}/#{filename}/#{component_name}.*")
+        else
+          []
+        end
 
         # view files in the same directory as the component
         sidecar_files = __vc_files_ending_with(extensions, "#{directory}/#{component_name}.*")
@@ -706,15 +726,19 @@ module ViewComponent
         # such a scenario, the parent will override ViewComponent::Base#render_template_for,
         # meaning it will not be called for any children and thus not compile their templates.
         if !child.method_defined?(:render_template_for, false) && !child.__vc_compiled?
-          child.class_eval <<~RUBY, __FILE__, __LINE__ + 1
-            def render_template_for(requested_details)
-              # Force compilation here so the compiler always redefines render_template_for.
-              # This is mostly a safeguard to prevent infinite recursion.
-              self.class.__vc_compile(raise_errors: true, force: true)
-              # .__vc_compile replaces this method; call the new one
-              render_template_for(requested_details)
-            end
-          RUBY
+          child.class_eval(
+            <<~RUBY,
+              def render_template_for(requested_details)
+                # Force compilation here so the compiler always redefines render_template_for.
+                # This is mostly a safeguard to prevent infinite recursion.
+                self.class.__vc_compile(raise_errors: true, force: true)
+                # .__vc_compile replaces this method; call the new one
+                render_template_for(requested_details)
+              end
+            RUBY
+            __FILE__,
+            __LINE__ - 9
+          )
         end
 
         # Derive the source location of the component Ruby file from the call stack.
@@ -863,13 +887,14 @@ module ViewComponent
 
       # @private
       def __vc_build_collection_arguments
-        names =
-          if respond_to?(:attribute_names)
-            attribute_names.map(&:to_sym)
-          else
-            __vc_initialize_signatures.flat_map { |_owner, parameters| parameters.map(&:last) }
-          end
-        parameter = __vc_provided_collection_parameter || (name && name.demodulize.underscore.chomp("_component").to_sym)
+        names = if respond_to?(:attribute_names)
+          attribute_names.map(&:to_sym)
+        else
+          __vc_initialize_signatures.flat_map { |_owner, parameters| parameters.map(&:last) }
+        end
+
+        parameter = __vc_provided_collection_parameter ||
+          (name && name.demodulize.underscore.chomp("_component").to_sym)
         counter_parameter = :"#{parameter}_counter"
         iteration_parameter = :"#{parameter}_iteration"
 
@@ -897,7 +922,9 @@ module ViewComponent
       end
 
       def __vc_splatted_keyword_argument_present?
-        prepended_modules = ancestors.grep(Class).flat_map { |klass| klass.ancestors.take_while { |mod| mod != klass } }
+        prepended_modules = ancestors.grep(Class).flat_map { |klass|
+          klass.ancestors.take_while { |mod| mod != klass }
+        }
 
         __vc_initialize_signatures.any? do |owner, parameters|
           parameters.any? do |type, name|
@@ -919,6 +946,7 @@ module ViewComponent
 
           method = method.super_method
         end
+
         signatures
       end
 

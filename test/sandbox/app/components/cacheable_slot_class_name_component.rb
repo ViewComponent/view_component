@@ -6,7 +6,9 @@ class CacheableSlotClassNameComponent < ViewComponent::Base
   renders_one :header, "HTTPUntrackedComponent"
   renders_many :items, types: {child: "UntrackedChildComponent"}
 
-  erb_template <<~ERB
-    <div class="cacheable-slot-class-name"><%= header %><% items.each do |item| %><%= item %><% end %></div>
-  ERB
+  erb_template(
+    <<~ERB
+      <div class="cacheable-slot-class-name"><%= header %><% items.each do |item| %><%= item %><% end %></div>
+    ERB
+  )
 end

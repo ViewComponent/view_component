@@ -20,74 +20,74 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   def test_renders_a_component_inside_a_cache_block
-    get "/cached_component"
+    get("/cached_component")
 
-    assert_response :success
+    assert_response(:success)
     assert_select(".cacheable", text: "cached")
   end
 
   def test_cache_block_is_invalidated_when_the_component_template_changes
-    get "/cached_component"
+    get("/cached_component")
     assert_select(".cacheable", text: "cached")
 
-    modify_file "app/components/cacheable_component.html.erb", "<div class=\"cacheable\">changed</div>\n" do
+    modify_file("app/components/cacheable_component.html.erb", "<div class=\"cacheable\">changed</div>\n") do
       clear_digest_cache
       with_new_cache do
-        get "/cached_component"
+        get("/cached_component")
         assert_select(".cacheable", text: "changed")
       end
     end
   end
 
   def test_cache_block_is_invalidated_when_the_component_ruby_file_changes
-    get "/cached_component"
+    get("/cached_component")
     assert_select(".cacheable", text: "cached")
 
     before = fragment_digest_for("integration_examples/cached_component")
 
     original = File.read(Rails.root.join("app/components/cacheable_component.rb"))
-    modify_file "app/components/cacheable_component.rb", original + "\n# a comment\n" do
+    modify_file("app/components/cacheable_component.rb", original + "\n# a comment\n") do
       clear_digest_cache
 
-      refute_equal before, fragment_digest_for("integration_examples/cached_component")
+      refute_equal(before, fragment_digest_for("integration_examples/cached_component"))
     end
   end
 
   def test_cache_block_is_invalidated_when_a_nested_component_changes
-    get "/cached_nested_component"
+    get("/cached_nested_component")
     assert_select(".cacheable-child", text: "child")
 
     before = fragment_digest_for("integration_examples/cached_nested_component")
 
-    modify_file "app/components/cacheable_child_component.html.erb", "<span class=\"cacheable-child\">changed</span>\n" do
+    modify_file("app/components/cacheable_child_component.html.erb", "<span class=\"cacheable-child\">changed</span>\n") do
       clear_digest_cache
 
-      refute_equal before, fragment_digest_for("integration_examples/cached_nested_component")
+      refute_equal(before, fragment_digest_for("integration_examples/cached_nested_component"))
     end
   end
 
   def test_cache_block_digest_is_unaffected_by_unrelated_components
     before = fragment_digest_for("integration_examples/cached_component")
 
-    modify_file "app/components/erb_component.html.erb", "<div>unrelated change</div>\n" do
+    modify_file("app/components/erb_component.html.erb", "<div>unrelated change</div>\n") do
       clear_digest_cache
 
-      assert_equal before, fragment_digest_for("integration_examples/cached_component")
+      assert_equal(before, fragment_digest_for("integration_examples/cached_component"))
     end
   end
 
   def test_cache_block_is_invalidated_when_an_untracked_component_changes
-    get "/cached_untracked_component"
+    get("/cached_untracked_component")
     assert_select(".untracked-child", text: "untracked")
 
     before = fragment_digest_for("integration_examples/cached_untracked_component")
 
-    modify_file "app/components/untracked_child_component.html.erb", "<span class=\"untracked-child\">changed</span>\n" do
+    modify_file("app/components/untracked_child_component.html.erb", "<span class=\"untracked-child\">changed</span>\n") do
       clear_digest_cache
 
-      refute_equal before, fragment_digest_for("integration_examples/cached_untracked_component")
+      refute_equal(before, fragment_digest_for("integration_examples/cached_untracked_component"))
       with_new_cache do
-        get "/cached_untracked_component"
+        get("/cached_untracked_component")
 
         assert_select(".untracked-child", text: "changed")
       end
@@ -95,13 +95,13 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   def test_cache_block_is_invalidated_when_a_transitive_untracked_component_changes
-    get "/cached_untracked_component"
+    get("/cached_untracked_component")
     assert_select(".http-untracked", text: "HTTP")
 
-    modify_file "app/components/http_untracked_component.html.erb", "<span class=\"http-untracked\">changed</span>\n" do
+    modify_file("app/components/http_untracked_component.html.erb", "<span class=\"http-untracked\">changed</span>\n") do
       clear_digest_cache
       with_new_cache do
-        get "/cached_untracked_component"
+        get("/cached_untracked_component")
 
         assert_select(".http-untracked", text: "changed")
       end
@@ -109,21 +109,21 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   def test_renders_a_cache_block_held_by_a_component_template
-    get "/cache_block_component"
+    get("/cache_block_component")
 
-    assert_response :success
+    assert_response(:success)
     assert_select(".cache-block .cacheable-child", text: "child")
   end
 
   def test_fragment_inside_a_component_template_is_invalidated_when_its_template_changes
-    get "/cache_block_component"
+    get("/cache_block_component")
     assert_select(".cache-block .cacheable-child", text: "child")
 
     template = "<% cache \"cache-block-fragment\" do %>\n  <div class=\"cache-block\">changed</div>\n<% end %>\n"
-    modify_file "app/components/cache_block_component.html.erb", template do
+    modify_file("app/components/cache_block_component.html.erb", template) do
       clear_digest_cache
       with_new_cache do
-        get "/cache_block_component"
+        get("/cache_block_component")
 
         assert_select(".cache-block", text: "changed")
       end
@@ -134,30 +134,30 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
     before = fragment_key_for("/cache_block_component")
 
     original = File.read(Rails.root.join("app/components/cache_block_base_component.rb"))
-    modify_file "app/components/cache_block_base_component.rb", original + "\n# a comment\n" do
+    modify_file("app/components/cache_block_base_component.rb", original + "\n# a comment\n") do
       clear_digest_cache
 
-      refute_equal before, fragment_key_for("/cache_block_component")
+      refute_equal(before, fragment_key_for("/cache_block_component"))
     end
   end
 
   def test_fragment_inside_a_component_template_is_invalidated_when_a_rendered_component_changes
     before = fragment_key_for("/cache_block_component")
 
-    modify_file "app/components/cacheable_child_component.html.erb", "<span class=\"cacheable-child\">changed</span>\n" do
+    modify_file("app/components/cacheable_child_component.html.erb", "<span class=\"cacheable-child\">changed</span>\n") do
       clear_digest_cache
 
-      refute_equal before, fragment_key_for("/cache_block_component")
+      refute_equal(before, fragment_key_for("/cache_block_component"))
     end
   end
 
   def test_fragment_inside_a_component_template_is_unaffected_by_unrelated_components
     before = fragment_key_for("/cache_block_component")
 
-    modify_file "app/components/erb_component.html.erb", "<div>unrelated change</div>\n" do
+    modify_file("app/components/erb_component.html.erb", "<div>unrelated change</div>\n") do
       clear_digest_cache
 
-      assert_equal before, fragment_key_for("/cache_block_component")
+      assert_equal(before, fragment_key_for("/cache_block_component"))
     end
   end
 
@@ -180,18 +180,18 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
       fragment_digest_for("integration_examples/cached_component")
     end
 
-    assert_equal registered_first, registered_late
+    assert_equal(registered_first, registered_late)
   end
 
   def test_component_output_is_cached_between_requests
-    get "/cached_component"
+    get("/cached_component")
     assert_select(".cacheable", text: "cached")
 
     # The component's own `cache_on` entry is written on first render.
     component = CacheableComponent.new(title: "cached")
     context = controller.view_context
     context.lookup_context.formats = [:html]
-    refute_nil Rails.cache.read(component.cache_key(context))
+    refute_nil(Rails.cache.read(component.cache_key(context)))
   end
 
   private
@@ -211,7 +211,7 @@ class CacheableIntegrationTest < ActionDispatch::IntegrationTest
   # The key of the fragment the component's own template caches during the
   # given request.
   def fragment_key_for(path)
-    capture_fragment_key { with_new_cache { get path } }
+    capture_fragment_key { with_new_cache { get(path) } }
   end
 
   def with_registry(entries)

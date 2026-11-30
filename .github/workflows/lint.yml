@@ -82,6 +82,22 @@ jobs:
             echo "::error file=CHANGELOG.md,line=1,col=1::Please make sure that you add a docs/CHANGELOG.md entry to describe the changes in this pull request."
             exit 1
           fi
+  rubyfmt:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - name: Install rubyfmt
+      run: |
+        curl --fail --location --output "$RUNNER_TEMP/rubyfmt.tar.gz" \
+          https://github.com/fables-tales/rubyfmt/releases/download/v0.14.1/rubyfmt-v0.14.1-Linux-x86_64.tar.gz
+        echo "9590cc3b8b2ed37a250a5f7c22a542ce014f13954f613c93a72230de8a74fbbd  $RUNNER_TEMP/rubyfmt.tar.gz" | sha256sum --check
+        mkdir "$RUNNER_TEMP/rubyfmt"
+        tar -xzf "$RUNNER_TEMP/rubyfmt.tar.gz" -C "$RUNNER_TEMP/rubyfmt"
+        echo "$RUNNER_TEMP/rubyfmt/tmp/releases/v0.14.1-Linux" >> "$GITHUB_PATH"
+    - name: Check Ruby formatting
+      run: script/format --check
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -96,7 +112,7 @@ jobs:
       with:
         path: vendor/bundle
         key: gems-build-rails-8-ruby-3.2-${{ hashFiles('**/Gemfile.lock') }}
-    - name: Lint with Rubocop and ERB Lint
+    - name: Lint with Standard and ERB Lint
       run: |
         bundle config path vendor/bundle
         bundle update

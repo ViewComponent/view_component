@@ -2,6 +2,6 @@
 
 class DeepNavigationWrapperComponent < ViewComponent::Base
   def call
-    render "shared/deep_navigation"
+    render("shared/deep_navigation")
   end
 end

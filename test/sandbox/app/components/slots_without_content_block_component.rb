@@ -9,7 +9,7 @@ class SlotsWithoutContentBlockComponent < ViewComponent::Base
     end
 
     def call
-      content_tag :h1, @title
+      content_tag(:h1, @title)
     end
   end
 end

@@ -21,11 +21,11 @@ module ViewComponent
       class_option :typescript, type: :boolean
 
       def check_class_collision
-        class_collisions component_class_name
+        class_collisions(component_class_name)
       end
 
       def create_component_file
-        template "component.rb", File.join(component_path, class_path, "#{destination_file_name}.rb")
+        template("component.rb", File.join(component_path, class_path, "#{destination_file_name}.rb"))
       end
 
       hook_for :test_framework

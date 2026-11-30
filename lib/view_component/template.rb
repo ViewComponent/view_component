@@ -83,7 +83,7 @@ module ViewComponent
           component: component,
           details: details,
           path: inline_template.path,
-          lineno: inline_template.lineno,
+          lineno: inline_template.lineno
         )
 
         @source = inline_template.source.dup
@@ -157,11 +157,15 @@ module ViewComponent
       @component.silence_redefinition_of_method(call_method_name)
 
       # rubocop:disable Style/EvalWithLocation
-      @component.class_eval <<~RUBY, @path, lineno
-        def #{call_method_name}
-          #{compiled_source}
-        end
-      RUBY
+      @component.class_eval(
+        <<~RUBY,
+          def #{call_method_name}
+            #{compiled_source}
+          end
+        RUBY
+        @path,
+        lineno
+      )
       # rubocop:enable Style/EvalWithLocation
 
       @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
@@ -191,12 +195,16 @@ module ViewComponent
     def default_format?
       format.nil? || format == DEFAULT_FORMAT
     end
+
     alias_method :html?, :default_format?
 
     def call_method_name
-      @call_method_name ||=
-        ["call", (normalized_variant_name if variant.present?), (format unless default_format?)]
-          .compact.join("_").to_sym
+      @call_method_name ||= ["call", (normalized_variant_name if variant.present?), (format unless default_format?)]
+        .compact
+        .join(
+          "_"
+        )
+        .to_sym
     end
 
     def safe_method_name
@@ -231,12 +239,14 @@ module ViewComponent
       this_source = @component.strip_trailing_whitespace? ? original_source.rstrip : original_source
 
       short_identifier = defined?(Rails.root) ? @path.sub("#{Rails.root}/", "") : @path
-      format = self.format || DEFAULT_FORMAT
+      format = self.format() || DEFAULT_FORMAT
       type = ActionView::Template::Types[format]
 
-      handler.call(DataWithSource.new(format:, identifier: @path, short_identifier:, type:), this_source).tap do |compiled|
-        CacheDigest.compiled(handler, original_source, compiled)
-      end
+      handler
+        .call(DataWithSource.new(format:, identifier: @path, short_identifier:, type:), this_source)
+        .tap do |compiled|
+          CacheDigest.compiled(handler, original_source, compiled)
+        end
     end
   end
 end

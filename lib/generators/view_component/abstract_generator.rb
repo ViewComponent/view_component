@@ -3,7 +3,7 @@
 module ViewComponent
   module AbstractGenerator
     def self.included(generator)
-      generator.class_option :skip_suffix, type: :boolean, default: false
+      generator.class_option(:skip_suffix, type: :boolean, default: false)
     end
 
     def initialize(...)
@@ -54,7 +54,8 @@ module ViewComponent
 
     def stimulus_controller
       if stimulus?
-        File.join(destination_directory, destination_file_name)
+        File
+          .join(destination_directory, destination_file_name)
           .sub("#{component_path}/", "")
           .tr("_", "-")
           .gsub("/", "--")

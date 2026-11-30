@@ -63,8 +63,8 @@ module ViewComponent
       render_inline(component)
 
       error = assert_raises(ViewComponent::ReusedInstanceError) { render_inline(component) }
-      assert_includes error.message, "ContextSnapshotComponent"
-      assert_includes error.message, "single-use"
+      assert_includes(error.message, "ContextSnapshotComponent")
+      assert_includes(error.message, "single-use")
     end
 
     def test_reused_instance_with_with_content_raises
@@ -119,7 +119,7 @@ module ViewComponent
 
       component.send(:__vc_reset_render_state!)
 
-      variables.each { |variable| refute component.instance_variable_defined?(variable) }
+      variables.each { |variable| refute(component.instance_variable_defined?(variable)) }
     end
 
     def test_rendering_same_collection_twice_does_not_raise
@@ -158,14 +158,14 @@ module ViewComponent
         context = vc_test_controller.view_context
         output = collection.render_in(context)
 
-        assert_includes output, label
-        assert_includes output, "<h1>nested title</h1>"
-        assert_equal 3, output.scan(context.object_id.to_s).size
+        assert_includes(output, label)
+        assert_includes(output, "<h1>nested title</h1>")
+        assert_equal(3, output.scan(context.object_id.to_s).size)
         label = "second label"
       end
 
       render_inline(spacer)
-      assert_text "second label"
+      assert_text("second label")
     end
 
     def test_collection_rejects_an_already_rendered_spacer
@@ -181,12 +181,12 @@ module ViewComponent
     def test_collection_spacer_copies_previously_read_default_slots
       DefaultSpacerComponent.__vc_compile(raise_errors: true)
       spacer = DefaultSpacerComponent.new
-      assert_same spacer.snapshot, spacer.snapshot
+      assert_same(spacer.snapshot, spacer.snapshot)
       collection = ContextSnapshotComponent.with_collection([1, 2], spacer_component: spacer)
 
       2.times do
         context = vc_test_controller.view_context
-        assert_equal 3, collection.render_in(context).scan(context.object_id.to_s).size
+        assert_equal(3, collection.render_in(context).scan(context.object_id.to_s).size)
       end
 
       assert_nothing_raised { render_inline(spacer) }

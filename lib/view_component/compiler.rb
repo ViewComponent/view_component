@@ -30,7 +30,8 @@ module ViewComponent
 
         gather_templates
 
-        if (self.class.__vc_development_mode || !@component.superclass.__vc_compiled?) && @templates.any?(&:requires_compiled_superclass?)
+        if (self.class.__vc_development_mode || !@component.superclass.__vc_compiled?) &&
+            @templates.any?(&:requires_compiled_superclass?)
           @component.superclass.__vc_compile(raise_errors: raise_errors)
           @templates = nil
           gather_templates
@@ -133,9 +134,12 @@ module ViewComponent
         RUBY
       else
         methods.const_set(:COMPILER, self)
-        calls = @templates.each_with_index.map do |template, index|
-          "when TEMPLATE_#{index}\n#{template.safe_method_call}"
-        end.join("\n")
+        calls = @templates
+          .each_with_index
+          .map do |template, index|
+            "when TEMPLATE_#{index}\n#{template.safe_method_call}"
+          end
+          .join("\n")
         body = <<~RUBY
           @current_template = COMPILER.find_templates_for(details).first
           case @current_template
@@ -146,11 +150,15 @@ module ViewComponent
         RUBY
       end
 
-      methods.module_eval <<~RUBY, __FILE__, __LINE__ + 1
-        def render_template_for(details)
-          #{body}
-        end
-      RUBY
+      methods.module_eval(
+        <<~RUBY,
+          def render_template_for(details)
+            #{body}
+          end
+        RUBY
+        __FILE__,
+        __LINE__ - 5
+      )
       @component.define_method(:render_template_for, methods.instance_method(:render_template_for))
 
       # Descendants retain these unbound methods for render_parent.
@@ -174,12 +182,12 @@ module ViewComponent
           .tally
           .select { |_, count| count > 1 }
           .each do |tally|
-          variant, this_format = tally.first
+            variant, this_format = tally.first
 
-          variant_string = " for variant `#{variant}`" if variant.present?
+            variant_string = " for variant `#{variant}`" if variant.present?
 
-          errors << "More than one #{this_format.upcase} template found#{variant_string} for #{@component}. "
-        end
+            errors << "More than one #{this_format.upcase} template found#{variant_string} for #{@component}. "
+          end
 
         default_template_types = @templates.each_with_object(Set.new) do |template, memo|
           next if template.variant
@@ -193,14 +201,13 @@ module ViewComponent
         if default_template_types.length > 1
           errors <<
             "Template file and inline render method found for #{@component}. " \
-            "There can only be a template file or inline render method per component."
+              "There can only be a template file or inline render method per component."
         end
 
         # If a template has inline calls, they can conflict with template files the component may use
         # to render. This attempts to catch and raise that issue before run time. For example,
         # `def render_mobile` would conflict with a sidecar template of `component.html+mobile.erb`
-        duplicate_template_file_and_inline_call_variants =
-          @templates.reject(&:inline_call?).map(&:variant) &
+        duplicate_template_file_and_inline_call_variants = @templates.reject(&:inline_call?).map(&:variant) &
           @templates.select { _1.inline_call? && _1.defined_on_self? }.map(&:variant)
 
         unless duplicate_template_file_and_inline_call_variants.empty?
@@ -208,73 +215,84 @@ module ViewComponent
 
           errors <<
             "Template #{"file".pluralize(count)} and inline render #{"method".pluralize(count)} " \
-            "found for #{"variant".pluralize(count)} " \
-            "#{duplicate_template_file_and_inline_call_variants.map { |v| "'#{v}'" }.to_sentence} " \
-            "in #{@component}. There can only be a template file or inline render method per variant."
+              "found for #{"variant".pluralize(count)} " \
+              "#{duplicate_template_file_and_inline_call_variants.map { |v| "'#{v}'" }.to_sentence} " \
+              "in #{@component}. There can only be a template file or inline render method per variant."
         end
 
-        @templates.select(&:variant).each_with_object(Hash.new { |h, k| h[k] = Set.new }) do |template, memo|
-          memo[template.normalized_variant_name] << template.variant
-          memo
-        end.each do |_, variant_names|
-          next unless variant_names.length > 1
+        @templates
+          .select(&:variant)
+          .each_with_object(Hash.new { |h, k| h[k] = Set.new }) do |template, memo|
+            memo[template.normalized_variant_name] << template.variant
+            memo
+          end
+          .each do |_, variant_names|
+            next unless variant_names.length > 1
 
-          errors << "Colliding templates #{variant_names.sort.map { |v| "'#{v}'" }.to_sentence} found in #{@component}."
-        end
+            errors <<
+              "Colliding templates #{variant_names.sort.map { |v| "'#{v}'" }.to_sentence} found in #{@component}."
+          end
 
         errors
       end
     end
 
     def gather_templates
-      @templates ||=
-        if @component.__vc_inline_template.present?
-          [Template::Inline.new(
+      @templates ||= if @component.__vc_inline_template.present?
+        [
+          Template::Inline.new(
             component: @component,
             inline_template: @component.__vc_inline_template
-          )]
-        else
-          path_parser = CompileCache.path_parser
-          templates = @component.__vc_sidecar_files(
+          )
+        ]
+      else
+        path_parser = CompileCache.path_parser
+        templates = @component
+          .__vc_sidecar_files(
             ActionView::Template::Handlers.extensions
-          ).map do |path|
+          )
+          .map do |path|
             details = path_parser.parse(path).details
             Template::File.new(component: @component, path: path, details: details)
           end
 
-          component_instance_methods_on_self = @component.instance_methods(false)
+        component_instance_methods_on_self = @component.instance_methods(false)
 
-          (
-            @component.ancestors.take_while { |ancestor| ancestor != ViewComponent::Base } - @component.included_modules
-          ).flat_map { |ancestor| ancestor.instance_methods(false).grep(/^call(_|$)/) }
-            .uniq
-            .each do |method_name|
+        (@component.ancestors.take_while { |ancestor| ancestor != ViewComponent::Base } - @component.included_modules)
+          .flat_map { |ancestor| ancestor.instance_methods(false).grep(/^call(_|$)/) }
+          .uniq
+          .each do |method_name|
             unless component_instance_methods_on_self.include?(method_name)
               owner = @component.instance_method(method_name).owner
               inherited = owner.respond_to?(:__vc_compiler) ? owner.__vc_compiler.templates_for_call(method_name) : []
               if inherited.any?
                 # A format and a variant can share a public call_* alias.
                 inherited.each do |template|
-                  next if templates.any? do |own|
-                    own.variant == template.variant &&
-                      (own.format || Template::DEFAULT_FORMAT) == (template.format || Template::DEFAULT_FORMAT)
+                  if templates.any? do |own|
+                      own.variant == template.variant &&
+                        (own.format || Template::DEFAULT_FORMAT) == (template.format || Template::DEFAULT_FORMAT)
+                    end
+
+                    next
                   end
 
                   templates << Template::Inherited.new(component: @component, template: template)
                 end
+
                 next
               end
             end
 
-            templates << Template::InlineCall.new(
-              component: @component,
-              method_name: method_name,
-              defined_on_self: component_instance_methods_on_self.include?(method_name)
-            )
+            templates <<
+              Template::InlineCall.new(
+                component: @component,
+                method_name: method_name,
+                defined_on_self: component_instance_methods_on_self.include?(method_name)
+              )
           end
 
-          templates
-        end
+        templates
+      end
     end
   end
 end

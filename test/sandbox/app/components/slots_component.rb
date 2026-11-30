@@ -3,19 +3,25 @@
 class SlotsComponent < ViewComponent::Base
   renders_one :title
   renders_one :subtitle
-  renders_one :footer, ->(classes: "", &block) do
-    content_tag :footer, class: "footer #{classes}" do
-      block.call if block
+  renders_one(
+    :footer,
+    -> (classes: "", &block) do
+      content_tag :footer, class: "footer #{classes}" do
+        block.call if block
+      end
     end
-  end
+  )
 
   renders_many :posts, PostComponent
 
   renders_many :tabs
 
-  renders_many :items, ->(highlighted: false) do
-    MyHighlightComponent.new(highlighted: highlighted)
-  end
+  renders_many(
+    :items,
+    -> (highlighted: false) do
+      MyHighlightComponent.new(highlighted: highlighted)
+    end
+  )
   renders_one :extra, "ExtraComponent"
 
   def initialize(classes: "")

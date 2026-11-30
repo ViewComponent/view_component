@@ -1,3 +1,7 @@
 ruby_version: 3.2
 ignore:
-  - 'docs/CHANGELOG.md' # Rubocop doesn't like our indenting of code examples
+  - 'docs/CHANGELOG.md'
+  - '**/*':
+      - Layout
+      - Style/LineEndConcatenation
+      - Style/MethodCallWithoutArgsParentheses

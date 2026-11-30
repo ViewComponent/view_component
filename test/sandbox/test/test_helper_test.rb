@@ -5,21 +5,21 @@ require "test_helper"
 class TestHelperTest < ViewComponent::TestCase
   def test_modify_file_processes_pending_view_reloads
     Rails.application.reloader.reload!
-    refute Rails.application.reloaders.any?(&:updated?)
+    refute(Rails.application.reloaders.any?(&:updated?))
 
     path = "app/views/shared/_partial.html.erb"
     original = File.read(Rails.root.join(path))
 
     modify_file(path, "#{original}\n") do
-      assert_equal "#{original}\n", File.read(Rails.root.join(path))
+      assert_equal("#{original}\n", File.read(Rails.root.join(path)))
     end
 
-    assert_equal original, File.read(Rails.root.join(path))
-    refute Rails.application.reloaders.any?(&:updated?)
+    assert_equal(original, File.read(Rails.root.join(path)))
+    refute(Rails.application.reloaders.any?(&:updated?))
   end
 
   def test_with_request_url_inside_slots_path
-    with_request_url "/slots" do
+    with_request_url("/slots") do
       render_inline(CurrentPageComponent.new)
     end
 
@@ -27,7 +27,7 @@ class TestHelperTest < ViewComponent::TestCase
   end
 
   def test_with_request_url_outside_slots_path
-    with_request_url "/" do
+    with_request_url("/") do
       render_inline(CurrentPageComponent.new)
     end
 
@@ -35,7 +35,7 @@ class TestHelperTest < ViewComponent::TestCase
   end
 
   def test_with_request_url_specifying_method
-    with_request_url "/create", method: "POST" do
+    with_request_url("/create", method: "POST") do
       render_inline(CurrentPageComponent.new)
     end
 
@@ -48,7 +48,7 @@ class TestHelperTest < ViewComponent::TestCase
 
     vc_test_request.env["warden"] = warden
 
-    with_request_url "/constraints_with_env" do
+    with_request_url("/constraints_with_env") do
       render_inline(ControllerInlineComponent.new(message: "request.env is valid"))
     end
 
@@ -56,7 +56,7 @@ class TestHelperTest < ViewComponent::TestCase
   end
 
   def test_vc_test_controller_exists
-    assert vc_test_controller.is_a?(ActionController::Base)
+    assert(vc_test_controller.is_a?(ActionController::Base))
   end
 
   def test_vc_test_view_context_is_shared_reference
@@ -70,13 +70,13 @@ class TestHelperTest < ViewComponent::TestCase
     original_context = vc_test_view_context
 
     with_controller_class(CustomTestControllerController) do
-      assert_instance_of CustomTestControllerController, vc_test_view_context.controller
+      assert_instance_of(CustomTestControllerController, vc_test_view_context.controller)
       render_inline(CustomTestControllerComponent.new)
-      assert_text "foo"
+      assert_text("foo")
     end
 
-    assert_same original_controller, vc_test_controller
-    assert_same original_context, vc_test_view_context
+    assert_same(original_controller, vc_test_controller)
+    assert_same(original_context, vc_test_view_context)
   end
 
   def test_with_controller_class_restores_the_view_context_after_an_error
@@ -90,8 +90,8 @@ class TestHelperTest < ViewComponent::TestCase
       end
     end
 
-    assert_same original_controller, vc_test_controller
-    assert_same original_context, vc_test_view_context
+    assert_same(original_controller, vc_test_controller)
+    assert_same(original_context, vc_test_view_context)
   end
 
   def test_with_request_url_refreshes_existing_controller_parameters
@@ -101,11 +101,11 @@ class TestHelperTest < ViewComponent::TestCase
     %w[first second].each do |filter|
       with_request_url("/products?filter=#{filter}") do
         render_in_view_context { params[:filter] }
-        assert_text filter
-        assert_same controller, vc_test_controller
+        assert_text(filter)
+        assert_same(controller, vc_test_controller)
       end
 
-      assert_same original_params, controller.params
+      assert_same(original_params, controller.params)
     end
   end
 
@@ -114,23 +114,23 @@ class TestHelperTest < ViewComponent::TestCase
     original_params = controller.params
 
     with_request_url("/products?filter=outer") do
-      assert_equal "outer", controller.params[:filter]
+      assert_equal("outer", controller.params[:filter])
 
       assert_raises(RuntimeError) do
         with_request_url("/slots?filter=inner") do
-          assert_equal "inner", controller.params[:filter]
+          assert_equal("inner", controller.params[:filter])
           raise "restore parameters"
         end
       end
 
-      assert_equal "outer", controller.params[:filter]
+      assert_equal("outer", controller.params[:filter])
     end
 
-    assert_same original_params, controller.params
+    assert_same(original_params, controller.params)
   end
 
   def test_with_request_url_specifying_http_protocol
-    with_request_url "/products", protocol: :http do
+    with_request_url("/products", protocol: :http) do
       render_inline(ProtocolComponent.new)
     end
 
@@ -138,7 +138,7 @@ class TestHelperTest < ViewComponent::TestCase
   end
 
   def test_with_request_url_specifying_https_protocol
-    with_request_url "/products", protocol: :https do
+    with_request_url("/products", protocol: :https) do
       render_inline(ProtocolComponent.new)
     end
 
@@ -149,16 +149,16 @@ class TestHelperTest < ViewComponent::TestCase
     # Store original protocol
     original_scheme = vc_test_request.scheme
 
-    with_request_url "/products", protocol: :https do
-      assert_equal "https", vc_test_request.scheme
+    with_request_url("/products", protocol: :https) do
+      assert_equal("https", vc_test_request.scheme)
     end
 
     # Verify original protocol is restored
-    assert_equal original_scheme, vc_test_request.scheme
+    assert_equal(original_scheme, vc_test_request.scheme)
   end
 
   def test_with_request_url_with_protocol_and_host
-    with_request_url "/products", protocol: :https, host: "secure.example.com" do
+    with_request_url("/products", protocol: :https, host: "secure.example.com") do
       render_inline(ProtocolComponent.new)
     end
 
@@ -173,18 +173,18 @@ class TestHelperTest < ViewComponent::TestCase
     with_request_url("/products?outer=true") do
       assert_raises(RuntimeError) do
         with_request_url("/slots?inner=true") do
-          assert_equal "/slots?inner=true", request.fullpath
-          assert_equal "/slots?inner=true", request.original_fullpath
+          assert_equal("/slots?inner=true", request.fullpath)
+          assert_equal("/slots?inner=true", request.original_fullpath)
           raise "restore request"
         end
       end
 
-      assert_equal "/products?outer=true", request.fullpath
-      assert_equal "/products?outer=true", request.original_fullpath
+      assert_equal("/products?outer=true", request.fullpath)
+      assert_equal("/products?outer=true", request.original_fullpath)
     end
 
-    assert_equal original_fullpath, request.fullpath
-    assert_equal original_original_fullpath, request.original_fullpath
+    assert_equal(original_fullpath, request.fullpath)
+    assert_equal(original_original_fullpath, request.original_fullpath)
   end
 
   def test_with_request_url_refreshes_memoized_request_and_controller_urls
@@ -194,12 +194,12 @@ class TestHelperTest < ViewComponent::TestCase
     original_products_url = controller.products_url
 
     with_request_url("/products", host: "temporary.example:4321", protocol: :https) do
-      assert_equal "https://temporary.example:4321/products", request.url
-      assert_equal "https://temporary.example:4321/products", controller.products_url
+      assert_equal("https://temporary.example:4321/products", request.url)
+      assert_equal("https://temporary.example:4321/products", controller.products_url)
     end
 
-    assert_equal original_url, request.url
-    assert_equal original_products_url, controller.products_url
+    assert_equal(original_url, request.url)
+    assert_equal(original_products_url, controller.products_url)
   end
 
   def test_with_request_url_restores_urls_first_read_inside_the_block
@@ -208,13 +208,13 @@ class TestHelperTest < ViewComponent::TestCase
     controller = nil
 
     with_request_url("/", host: "temporary.example:4321", protocol: :https) do
-      assert_equal "https://temporary.example:4321/", request.url
+      assert_equal("https://temporary.example:4321/", request.url)
       controller = vc_test_controller
-      assert_equal "https://temporary.example:4321/", controller.root_url
+      assert_equal("https://temporary.example:4321/", controller.root_url)
     end
 
-    assert_equal original_url, request.url
-    assert_equal original_url, controller.root_url
+    assert_equal(original_url, request.url)
+    assert_equal(original_url, controller.root_url)
   end
 
   def test_with_request_url_restores_nondefault_ports_after_nested_blocks_and_errors
@@ -225,23 +225,23 @@ class TestHelperTest < ViewComponent::TestCase
     original_products_url = controller.products_url
 
     with_request_url("/products", host: "outer.example:1234", protocol: :https) do
-      assert_equal "https://outer.example:1234/products", request.url
-      assert_equal "https://outer.example:1234/products", controller.products_url
+      assert_equal("https://outer.example:1234/products", request.url)
+      assert_equal("https://outer.example:1234/products", controller.products_url)
 
       assert_raises(RuntimeError) do
         with_request_url("/slots", host: "inner.example:4321", protocol: :http) do
-          assert_equal "http://inner.example:4321/slots", request.url
-          assert_equal "http://inner.example:4321/products", controller.products_url
+          assert_equal("http://inner.example:4321/slots", request.url)
+          assert_equal("http://inner.example:4321/products", controller.products_url)
           raise "restore URL"
         end
       end
 
-      assert_equal "https://outer.example:1234/products", request.url
-      assert_equal "https://outer.example:1234/products", controller.products_url
+      assert_equal("https://outer.example:1234/products", request.url)
+      assert_equal("https://outer.example:1234/products", controller.products_url)
     end
 
-    assert_equal "original.example:6789", request.get_header("HTTP_HOST")
-    assert_equal original_url, request.url
-    assert_equal original_products_url, controller.products_url
+    assert_equal("original.example:6789", request.get_header("HTTP_HOST"))
+    assert_equal(original_url, request.url)
+    assert_equal(original_products_url, controller.products_url)
   end
 end

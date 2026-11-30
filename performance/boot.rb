@@ -53,10 +53,12 @@ BootApp.initialize!
 total_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
 total_allocations = GC.stat(:total_allocated_objects) - start_allocations
 
-puts JSON.generate(
-  "view_component" => view_component,
-  "rest" => {
-    "seconds" => total_seconds - view_component["seconds"],
-    "allocations" => total_allocations - view_component["allocations"]
-  }
+puts(
+  JSON.generate(
+    "view_component" => view_component,
+    "rest" => {
+      "seconds" => total_seconds - view_component["seconds"],
+      "allocations" => total_allocations - view_component["allocations"]
+    }
+  )
 )

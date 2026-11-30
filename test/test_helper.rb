@@ -25,6 +25,7 @@ end
 ENV["RAILS_ENV"] = "test"
 
 require "view_component/deprecation"
+
 ViewComponent::Deprecation.behavior = :silence
 
 require File.expand_path("sandbox/config/environment.rb", __dir__)
@@ -189,11 +190,11 @@ def assert_digest_changes(file, content)
 
   modify_file(file, content) do
     clear_digest_cache
-    refute_equal before, yield, "Expected the digest to change when #{file} changed"
+    refute_equal(before, yield, "Expected the digest to change when #{file} changed")
   end
 
   clear_digest_cache
-  assert_equal before, yield, "Expected the digest to be restored when #{file} was restored"
+  assert_equal(before, yield, "Expected the digest to be restored when #{file} was restored")
 end
 
 def with_default_preview_layout(layout, &block)
@@ -225,7 +226,7 @@ end
 
 def capture_warnings(&block)
   [].tap do |warnings|
-    Kernel.stub(:warn, ->(msg) { warnings << msg }) do
+    Kernel.stub(:warn, -> (msg) { warnings << msg }) do
       yield
     end
   end

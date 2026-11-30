@@ -3,7 +3,7 @@
 module CacheDigestNamespace
   class ParentComponent < ViewComponent::Base
     def call
-      render ChildComponent.new
+      render(ChildComponent.new)
     end
   end
 end

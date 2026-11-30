@@ -6,7 +6,8 @@ module ViewComponent
   class Config
     # An `ActiveSupport::OrderedOptions` that raises when an option it doesn't
     # know about is set, rather than silently storing it.
-    class Options < ActiveSupport::OrderedOptions # :nodoc:
+    # :nodoc:
+    class Options < ActiveSupport::OrderedOptions
       ROOT_NAMESPACE = "config.view_component"
 
       def initialize(namespace, allowed_keys, default: nil, renamed: {}, removed: {})
@@ -33,12 +34,14 @@ module ViewComponent
 
           super
         else
-          raise UnknownConfigOptionError.new(
-            "#{@namespace}.#{key}",
-            renamed_to: @renamed[key] && "#{ROOT_NAMESPACE}.#{@renamed[key]}",
-            removed: @removed.key?(key),
-            hint: @removed[key],
-            valid_options: @allowed_keys
+          raise(
+            UnknownConfigOptionError.new(
+              "#{@namespace}.#{key}",
+              renamed_to: @renamed[key] && "#{ROOT_NAMESPACE}.#{@renamed[key]}",
+              removed: @removed.key?(key),
+              hint: @removed[key],
+              valid_options: @allowed_keys
+            )
           )
         end
       end
@@ -53,6 +56,7 @@ module ViewComponent
             self[key] = value
           end
         end
+
         self
       end
 
@@ -256,7 +260,18 @@ module ViewComponent
       def default_generate_options
         options = Options.new(
           "#{Options::ROOT_NAMESPACE}.generate",
-          %i[path preview_path parent_class sidecar stimulus_controller typescript locale distinct_locale_files preview use_component_path_for_rspec_tests],
+          %i[
+            path
+            preview_path
+            parent_class
+            sidecar
+            stimulus_controller
+            typescript
+            locale
+            distinct_locale_files
+            preview
+            use_component_path_for_rspec_tests
+          ],
           default: false,
           renamed: {component_parent_class: RENAMED_OPTIONS.fetch(:component_parent_class)}
         )
