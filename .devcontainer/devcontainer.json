@@ -9,6 +9,10 @@
 
 	// Set *default* container specific settings.json values on container create.
 	"settings": {
+		"[erb]": {
+			"editor.defaultFormatter": "marcoroth.herb-lsp",
+			"editor.formatOnSave": true
+		},
 		"sqltools.connections": [
 			{
 				"name": "Rails Development Database",
@@ -38,6 +42,7 @@
 	// Add the IDs of extensions you want installed when the container is created.
 	"extensions": [
 		"rebornix.Ruby",
+		"marcoroth.herb-lsp",
 		"mtxr.sqltools",
 		"mtxr.sqltools-driver-pg"
 	],
@@ -46,7 +51,7 @@
 	// "forwardPorts": [3000, 5432],
 
 	// Use 'postCreateCommand' to run commands after the container is created.
-	"postCreateCommand": "script/replicate-bug",
+	"postCreateCommand": "npm ci && script/replicate-bug",
 
 	// Comment out connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root.
 	"remoteUser": "vscode"

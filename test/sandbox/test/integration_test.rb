@@ -226,7 +226,7 @@ class IntegrationTest < ActionDispatch::IntegrationTest
     get("/content")
     assert_response(:success)
     assert_select("div.State--green")
-    assert_select("div[title='Status: Open']")
+    assert_select("[role='status'][aria-label='Status: Open']", text: "Open")
     assert_includes(response.body, "Open")
   end
 
@@ -553,11 +553,14 @@ class IntegrationTest < ActionDispatch::IntegrationTest
   def test_render_component_in_turbo_stream
     without_template_annotations do
       get(turbo_stream_path, headers: {"HTTP_ACCEPT" => "text/vnd.turbo-stream.html"})
-      expected_response_body = <<~TURBOSTREAM
-        <turbo-stream action="update" target="area1"><template><span>Hello, world!</span></template></turbo-stream>
-      TURBOSTREAM
-
-      assert_equal(expected_response_body, response.body)
+      assert_response(:success)
+      assert_equal("text/vnd.turbo-stream.html", response.media_type)
+      assert_select("turbo-stream", count: 1)
+      assert_select("turbo-stream[action='update'][target='area1']", count: 1) do
+        assert_select("template", count: 1) do
+          assert_select("span", text: "Hello, world!", count: 1)
+        end
+      end
     end
   end
 

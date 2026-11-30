@@ -1,5 +1,9 @@
-<figure data-index="<%= @iteration.index %>" class="<%= "first" if @iteration.first? %>">
-  <img src="<%= @item.url %>" alt="<%= @item.title %>">
+<figure
+  data-index="<%= @iteration.index %>"
+  class="<% if @iteration.first? %> first <% end %>"
+>
+  <%= image_tag @item.url, alt: @item.title %>
+
   <figcaption>
     Photo.<%= @counter %> - <%= @item.caption %>
   </figcaption>

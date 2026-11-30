@@ -112,7 +112,7 @@ jobs:
       with:
         path: vendor/bundle
         key: gems-build-rails-8-ruby-3.2-${{ hashFiles('**/Gemfile.lock') }}
-    - name: Lint with Standard and ERB Lint
+    - name: Lint Ruby, including Ruby embedded in ERB
       run: |
         bundle config path vendor/bundle
         bundle update
@@ -120,6 +120,19 @@ jobs:
         bundle exec erb_lint --lint-all
       env:
         RAILS_VERSION: '~> 8'
+  herb:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      with:
+        node-version: 22
+        cache: npm
+    - run: npm ci
+    - run: npm run herb:lint
+    - run: npm run herb:format:check
   yard-lint:
     runs-on: ubuntu-latest
     steps:

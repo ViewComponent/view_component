@@ -1,0 +1,67 @@
+version: 0.11.2
+framework: actionview
+
+files:
+  include:
+    - "**/*.erb"
+  exclude:
+    - "**/*.tt"
+    - "**/*.text.erb"
+    - "**/*.json.erb"
+    - "**/*.css.erb"
+    # Jekyll processes this file as Liquid, not Action View.
+    - "docs/404.html"
+
+linter:
+  enabled: true
+  failLevel: hint
+  rules:
+    all:
+      enabled: true
+    actionview-no-implicit-partial:
+      exclude:
+        # These render ViewComponent instances, not implicit Active Record partials.
+        - "app/views/view_components/preview.html.erb"
+        - "test/sandbox/app/components/cacheable_explicit_dependency_component.html.erb"
+        - "test/sandbox/app/components/cacheable_method_built_component.html.erb"
+    actionview-prefer-form-with:
+      exclude:
+        # Compatibility fixtures must continue exercising form_for.
+        - "test/sandbox/app/components/form_for_component.html.erb"
+        - "test/sandbox/app/components/form_partial_component.html.erb"
+        - "test/sandbox/app/components/incompatible_form_component.html.erb"
+    actionview-no-local-assigns:
+      exclude:
+        # The preview security regression demonstrates access to arbitrary locals.
+        - "test/sandbox/app/views/internal/secret.html.erb"
+    erb-require-template-format:
+      exclude:
+        # These fixtures test templates without a format suffix.
+        - "test/sandbox/app/components/no_format_component.erb"
+        - "test/sandbox/app/components/format_less_parent_component.erb"
+        - "test/sandbox/app/components/format_less_child_component.erb"
+    erb-no-silent-statement:
+      exclude:
+        # Slot setters register content without emitting their return value.
+        - "performance/components/slots_wrapper_component.html.erb"
+    erb-strict-locals-required:
+      exclude:
+        # Object rendering supplies implicit locals to this compatibility fixture.
+        - "test/sandbox/app/views/integration_examples/_test_partial.html.erb"
+    html-no-inline-script-elements:
+      exclude:
+        # System tests render these as standalone HTML, without an asset server.
+        - "test/sandbox/app/components/simple_javascript_interaction_with_js_included_component.html.erb"
+        - "test/sandbox/app/views/layouts/application.html.erb"
+
+formatter:
+  enabled: true
+  indentWidth: 2
+  indentStyle: space
+  maxLineLength: 80
+  exclude:
+    # This template emits Markdown, where indentation and line breaks are syntax.
+    - "lib/docs/docs_builder_component.html.erb"
+  rewriter:
+    pre:
+      - tailwind-class-sorter

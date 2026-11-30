@@ -1,0 +1,18 @@
+{
+  "name": "view-component-development",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "herb:lint": "herb-lint",
+    "herb:lint:fix": "herb-lint --fix",
+    "herb:format": "herb-format",
+    "herb:format:check": "herb-format --check"
+  },
+  "devDependencies": {
+    "@herb-tools/formatter": "0.11.2",
+    "@herb-tools/language-server": "0.11.2",
+    "@herb-tools/linter": "0.11.2"
+  }
+}
