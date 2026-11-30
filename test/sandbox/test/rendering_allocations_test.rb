@@ -14,13 +14,13 @@ class RenderingAllocationsTest < ViewComponent::TestCase
   }.freeze
 
   COLLECTION_ALLOCATIONS = {
-    ["7.1", "3.2"] => 76,
-    ["7.2", "3.3"] => 79,
-    ["8.0", "3.4"] => 67,
-    ["8.1", "4.0"] => 53,
-    ["8.1", "4.1"] => 53,
-    ["8.2", "4.0"] => 53,
-    ["8.2", "4.1"] => 53
+    ["7.1", "3.2"] => 74,
+    ["7.2", "3.3"] => 77,
+    ["8.0", "3.4"] => 65,
+    ["8.1", "4.0"] => 52,
+    ["8.1", "4.1"] => 52,
+    ["8.2", "4.0"] => 52,
+    ["8.2", "4.1"] => 52
   }.freeze
 
   class TestController < IntegrationExamplesController
