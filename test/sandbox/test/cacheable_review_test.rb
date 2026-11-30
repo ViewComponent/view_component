@@ -22,13 +22,13 @@ class CacheableReviewTest < ViewComponent::TestCase
     with_caching do
       with_format(:html) do
         render_inline(FormatSensitiveCacheableComponent.new)
-        assert_text "html"
+        assert_text("html")
       end
 
       with_format(:json) do
         render_inline(FormatSensitiveCacheableComponent.new)
 
-        assert_text "json"
+        assert_text("json")
       end
     end
   end
@@ -37,7 +37,7 @@ class CacheableReviewTest < ViewComponent::TestCase
     html_key = with_format(:html) { FormatSensitiveCacheableComponent.new.cache_key(vc_test_controller.view_context) }
     json_key = with_format(:json) { FormatSensitiveCacheableComponent.new.cache_key(vc_test_controller.view_context) }
 
-    refute_equal html_key, json_key
+    refute_equal(html_key, json_key)
   end
 
   # Issue 2: the key array is compacted as a whole, so a nil in one position is
@@ -46,23 +46,23 @@ class CacheableReviewTest < ViewComponent::TestCase
     left = PositionalCacheKeyComponent.new(first: nil, second: "same")
     right = PositionalCacheKeyComponent.new(first: "same", second: nil)
 
-    refute_equal left.cache_key, right.cache_key
+    refute_equal(left.cache_key, right.cache_key)
   end
 
   def test_nil_and_empty_cache_on_values_do_not_collide
     nils = PositionalCacheKeyComponent.new(first: nil, second: nil)
     empties = PositionalCacheKeyComponent.new(first: "", second: "")
 
-    refute_equal nils.cache_key, empties.cache_key
+    refute_equal(nils.cache_key, empties.cache_key)
   end
 
   def test_cache_on_values_preserve_argument_boundaries
     with_caching do
       render_inline(PositionalCacheKeyComponent.new(first: "a/b", second: "c"))
-      assert_text "a/b-c"
+      assert_text("a/b-c")
 
       render_inline(PositionalCacheKeyComponent.new(first: "a", second: "b/c"))
-      assert_text "a-b/c"
+      assert_text("a-b/c")
     end
   end
 
@@ -70,14 +70,14 @@ class CacheableReviewTest < ViewComponent::TestCase
     left = PositionalCacheKeyComponent.new(first: %w[a b], second: ["c"])
     right = PositionalCacheKeyComponent.new(first: ["a"], second: %w[b c])
 
-    refute_equal left.cache_key, right.cache_key
+    refute_equal(left.cache_key, right.cache_key)
   end
 
   def test_nil_cache_on_values_do_not_collide_with_the_nil_marker
     nil_value = PositionalCacheKeyComponent.new(first: nil, second: "same")
     marker = PositionalCacheKeyComponent.new(first: "__vc_nil", second: "same")
 
-    refute_equal nil_value.cache_key, marker.cache_key
+    refute_equal(nil_value.cache_key, marker.cache_key)
   end
 
   def test_cache_on_preserves_versioned_record_keys
@@ -85,7 +85,7 @@ class CacheableReviewTest < ViewComponent::TestCase
     before = PositionalCacheKeyComponent.new(first: record, second: "same").cache_key
     record.cache_key_with_version = "records/1-v2"
 
-    refute_equal before, PositionalCacheKeyComponent.new(first: record, second: "same").cache_key
+    refute_equal(before, PositionalCacheKeyComponent.new(first: record, second: "same").cache_key)
   end
 
   # Issue 3: there's no way to skip caching for a single render. A false or nil
@@ -96,7 +96,7 @@ class CacheableReviewTest < ViewComponent::TestCase
       render_inline(ConditionalCacheProbeComponent.new(cacheable: false))
       render_inline(ConditionalCacheProbeComponent.new(cacheable: false))
 
-      assert_equal 2, ConditionalCacheProbeComponent.render_count
+      assert_equal(2, ConditionalCacheProbeComponent.render_count)
     end
   end
 
@@ -105,7 +105,7 @@ class CacheableReviewTest < ViewComponent::TestCase
       render_inline(ConditionalCacheProbeComponent.new(cacheable: true))
       render_inline(ConditionalCacheProbeComponent.new(cacheable: true))
 
-      assert_equal 1, ConditionalCacheProbeComponent.render_count
+      assert_equal(1, ConditionalCacheProbeComponent.render_count)
     end
   end
 
@@ -114,7 +114,7 @@ class CacheableReviewTest < ViewComponent::TestCase
       render_inline(CacheableComponent.new(title: "cached"))
       component = CacheableComponent.new(title: "cached")
       render_inline(component)
-      assert_text "cached"
+      assert_text("cached")
 
       assert_raises(ViewComponent::ReusedInstanceError) { render_inline(component) }
     end
@@ -135,14 +135,14 @@ class CacheableReviewTest < ViewComponent::TestCase
         "ProcConditionCacheProbeComponent"
       end
 
-      cache_on :identity, if: -> { false }
+      cache_on(:identity, if: -> { false })
     end
 
     with_caching do
       render_inline(component.new(cacheable: true))
       render_inline(component.new(cacheable: true))
 
-      assert_equal 2, component.render_count
+      assert_equal(2, component.render_count)
     end
   end
 
@@ -152,14 +152,14 @@ class CacheableReviewTest < ViewComponent::TestCase
         "UnlessConditionCacheProbeComponent"
       end
 
-      cache_on :identity, unless: :cacheable?
+      cache_on(:identity, unless: :cacheable?)
     end
 
     with_caching do
       render_inline(component.new(cacheable: true))
       render_inline(component.new(cacheable: true))
 
-      assert_equal 2, component.render_count
+      assert_equal(2, component.render_count)
     end
   end
 
@@ -174,36 +174,36 @@ class CacheableReviewTest < ViewComponent::TestCase
       render_inline(component.new(cacheable: false))
       render_inline(component.new(cacheable: false))
 
-      assert_equal 2, component.render_count
+      assert_equal(2, component.render_count)
     end
   end
 
   def test_cache_on_is_available_without_including_the_module
     component = Class.new(ViewComponent::Base)
 
-    refute_predicate component, :__vc_caches_output?
+    refute_predicate(component, :__vc_caches_output?)
 
-    component.cache_on :identity
+    component.cache_on(:identity)
 
-    assert_predicate component, :__vc_caches_output?
-    refute_predicate ViewComponent::Base, :__vc_caches_output?
+    assert_predicate(component, :__vc_caches_output?)
+    refute_predicate(ViewComponent::Base, :__vc_caches_output?)
   end
 
   def test_including_the_module_explicitly_is_harmless
     component = Class.new(ViewComponent::Base) do
-      include ViewComponent::Cacheable
+      include(ViewComponent::Cacheable)
 
-      cache_on :identity
+      cache_on(:identity)
     end
 
-    assert_equal 1, component.ancestors.count(ViewComponent::Cacheable)
-    assert_equal [:identity], component.__vc_cache_on
+    assert_equal(1, component.ancestors.count(ViewComponent::Cacheable))
+    assert_equal([:identity], component.__vc_cache_on)
   end
 
   def test_cache_on_rejects_unknown_options
     error = assert_raises(ArgumentError) do
       Class.new(ViewComponent::Base) do
-        cache_on :identity, when: :something
+        cache_on(:identity, when: :something)
       end
     end
 
@@ -216,7 +216,7 @@ class CacheableReviewTest < ViewComponent::TestCase
         "MissingConditionCacheProbeComponent"
       end
 
-      cache_on :identity, if: :nonexistent?
+      cache_on(:identity, if: :nonexistent?)
     end
 
     with_caching do
@@ -224,7 +224,7 @@ class CacheableReviewTest < ViewComponent::TestCase
         render_inline(component.new(cacheable: true))
       end
 
-      assert_includes error.message, "nonexistent?"
+      assert_includes(error.message, "nonexistent?")
     end
   end
 
@@ -243,7 +243,7 @@ class CacheableReviewTest < ViewComponent::TestCase
   def test_cache_on_rejects_a_proc_with_a_useful_error
     error = assert_raises(ArgumentError) do
       Class.new(ViewComponent::Base) do
-        cache_on -> { :identity }
+        cache_on(-> { :identity })
       end
     end
 

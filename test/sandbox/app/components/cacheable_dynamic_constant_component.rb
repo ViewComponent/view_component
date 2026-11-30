@@ -10,6 +10,6 @@ class CacheableDynamicConstantComponent < ViewComponent::Base
   end
 
   def call
-    render @component.new
+    render(@component.new)
   end
 end

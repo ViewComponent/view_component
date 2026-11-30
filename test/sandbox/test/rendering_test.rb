@@ -45,21 +45,21 @@ class RenderingTest < ViewComponent::TestCase
       render(MyComponent.new) { foo + bar }
     end
 
-    assert_text "hello,world!\nfoobar"
+    assert_text("hello,world!\nfoobar")
   end
 
   def test_render_inline_returns_nokogiri_fragment
-    assert_includes render_inline(MyComponent.new).css("div").to_html, "hello,world!"
+    assert_includes(render_inline(MyComponent.new).css("div").to_html, "hello,world!")
   end
 
   def test_render_inline_handles_table_contents
-    assert_includes render_inline(TableContentsComponent.new).css("td").to_html, "<td>td contents</td>"
+    assert_includes(render_inline(TableContentsComponent.new).css("td").to_html, "<td>td contents</td>")
   end
 
   def test_render_inline_sets_rendered_content
     render_inline(MyComponent.new)
 
-    assert_includes rendered_content, "hello,world!"
+    assert_includes(rendered_content, "hello,world!")
   end
 
   def test_child_component
@@ -83,19 +83,18 @@ class RenderingTest < ViewComponent::TestCase
       component.render(renderable) { "content" }
     end
 
-    assert_same wrapper.__vc_original_view_context, renderable.original_view_context
+    assert_same(wrapper.__vc_original_view_context, renderable.original_view_context)
     assert_selector("span", text: "content", count: 1)
   end
 
   def test_raise_error_when_content_already_set
-    error =
-      assert_raises ViewComponent::DuplicateContentError do
-        render_inline(WrapperComponent.new.with_content("setter content")) do
-          "block content"
-        end
+    error = assert_raises(ViewComponent::DuplicateContentError) do
+      render_inline(WrapperComponent.new.with_content("setter content")) do
+        "block content"
       end
+    end
 
-    assert_includes error.message, "It looks like a block was provided after calling"
+    assert_includes(error.message, "It looks like a block was provided after calling")
   end
 
   def test_renders_content_given_as_argument
@@ -105,25 +104,24 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raises_error_when_with_content_is_called_without_any_values
-    exception =
-      assert_raises ViewComponent::NilWithContentError do
-        WrapperComponent.new.with_content(nil)
-      end
+    exception = assert_raises(ViewComponent::NilWithContentError) do
+      WrapperComponent.new.with_content(nil)
+    end
 
-    assert_includes exception.message, "No content provided to"
+    assert_includes(exception.message, "No content provided to")
   end
 
   def test_render_without_template
     render_inline(InlineComponent.new)
 
-    assert_predicate InlineComponent, :__vc_compiled?
+    assert_predicate(InlineComponent, :__vc_compiled?)
     assert_selector("input[type='text'][name='name']")
   end
 
   def test_render_child_without_template
     render_inline(InlineChildComponent.new)
 
-    assert_predicate InlineChildComponent, :__vc_compiled?
+    assert_predicate(InlineChildComponent, :__vc_compiled?)
     assert_selector("input[type='text'][name='name']")
   end
 
@@ -136,7 +134,7 @@ class RenderingTest < ViewComponent::TestCase
   def test_render_empty_component_with_annotations
     render_inline(EmptyComponent.new)
 
-    assert_includes rendered_content, "empty_component.rb"
+    assert_includes(rendered_content, "empty_component.rb")
   end
 
   def test_renders_slim_template
@@ -153,8 +151,8 @@ class RenderingTest < ViewComponent::TestCase
     assert_selector("p", text: "HTML Formatted many", count: 2)
 
     # ensure the content isn't rendered twice (once escaped, once not)
-    assert_no_text "<p>HTML Formatted one</p>"
-    assert_no_text "<p>HTML Formatted many</p>"
+    assert_no_text("<p>HTML Formatted one</p>")
+    assert_no_text("<p>HTML Formatted many</p>")
   end
 
   def test_renders_slim_with_many_slots
@@ -162,6 +160,7 @@ class RenderingTest < ViewComponent::TestCase
       c.with_slim_component(message: "Bar A") do
         "Foo A "
       end
+
       c.with_slim_component(message: "Bar B") do
         "Foo B "
       end
@@ -213,7 +212,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_component_with_variant
-    with_variant :phone do
+    with_variant(:phone) do
       render_inline(VariantsComponent.new)
 
       assert_text("Phone")
@@ -221,7 +220,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_component_with_only_variant
-    with_variant :phone do
+    with_variant(:phone) do
       render_inline(OnlyVariantComponent.new)
 
       assert_text("Phone")
@@ -229,7 +228,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_component_with_multiple_variants
-    with_variant :app, :phone do
+    with_variant(:app, :phone) do
       render_inline(VariantsComponent.new)
 
       assert_text("Phone")
@@ -237,7 +236,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_component_with_variant_containing_a_dash
-    with_variant :"mini-watch" do
+    with_variant(:"mini-watch") do
       render_inline(VariantsComponent.new)
 
       assert_text("Mini Watch with dash")
@@ -245,7 +244,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_default_template_when_variant_template_is_not_present
-    with_variant :variant_without_template do
+    with_variant(:variant_without_template) do
       render_inline(VariantsComponent.new)
 
       assert_text("Default")
@@ -253,25 +252,25 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_inline_variant_template_when_variant_template_is_not_present
-    with_variant :inline_variant do
+    with_variant(:inline_variant) do
       render_inline(InlineVariantComponent.new)
 
-      assert_predicate InlineVariantComponent, :__vc_compiled?
+      assert_predicate(InlineVariantComponent, :__vc_compiled?)
       assert_selector("input[type='text'][name='inline_variant']")
     end
   end
 
   def test_renders_child_inline_variant_when_variant_template_is_not_present
-    with_variant :inline_variant do
+    with_variant(:inline_variant) do
       render_inline(InlineVariantChildComponent.new)
 
-      assert_predicate InlineVariantChildComponent, :__vc_compiled?
+      assert_predicate(InlineVariantChildComponent, :__vc_compiled?)
       assert_selector("input[type='text'][name='inline_variant']")
     end
   end
 
   def test_renders_child_inline_variant_when_variant_template_is_present
-    with_variant :inline_variant do
+    with_variant(:inline_variant) do
       render_inline(InlineVariantChildWithTemplateComponent.new)
 
       assert_selector("div", text: "Template")
@@ -374,10 +373,16 @@ class RenderingTest < ViewComponent::TestCase
         assert_match(%r{/assets/application-\w+\.css}, render_inline(AssetComponent.new).text)
 
         ActionController::Base.asset_host = "http://assets.example.com"
-        assert_match(%r{http://assets\.example\.com/assets/application-\w+\.css}, render_inline(AssetComponent.new).text)
+        assert_match(
+          %r{http://assets\.example\.com/assets/application-\w+\.css},
+          render_inline(AssetComponent.new).text
+        )
 
         ActionController::Base.asset_host = "assets.example.com"
-        assert_match(%r{http://assets\.example\.com/assets/application-\w+\.css}, render_inline(AssetComponent.new).text)
+        assert_match(
+          %r{http://assets\.example\.com/assets/application-\w+\.css},
+          render_inline(AssetComponent.new).text
+        )
       ensure
         ActionController::Base.asset_host = original_asset_host
       end
@@ -389,7 +394,7 @@ class RenderingTest < ViewComponent::TestCase
 
     assert_text("hello,world!")
 
-    modify_file "app/components/my_component.html.erb", "<div>Goodbye world!</div>" do
+    modify_file("app/components/my_component.html.erb", "<div>Goodbye world!</div>") do
       render_inline(MyComponent.new)
 
       assert_no_text("Goodbye world!")
@@ -399,12 +404,12 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_that_it_has_a_version_number
-    refute_nil ::ViewComponent::VERSION::MAJOR
-    assert_kind_of Integer, ::ViewComponent::VERSION::MAJOR
-    refute_nil ::ViewComponent::VERSION::MINOR
-    assert_kind_of Integer, ::ViewComponent::VERSION::MINOR
-    refute_nil ::ViewComponent::VERSION::PATCH
-    assert_kind_of Integer, ::ViewComponent::VERSION::PATCH
+    refute_nil(::ViewComponent::VERSION::MAJOR)
+    assert_kind_of(Integer, ::ViewComponent::VERSION::MAJOR)
+    refute_nil(::ViewComponent::VERSION::MINOR)
+    assert_kind_of(Integer, ::ViewComponent::VERSION::MINOR)
+    refute_nil(::ViewComponent::VERSION::PATCH)
+    assert_kind_of(Integer, ::ViewComponent::VERSION::PATCH)
 
     version_string = [
       ::ViewComponent::VERSION::MAJOR,
@@ -412,7 +417,7 @@ class RenderingTest < ViewComponent::TestCase
       ::ViewComponent::VERSION::PATCH,
       ::ViewComponent::VERSION::PRE
     ].compact.join(".")
-    assert_equal version_string, ::ViewComponent::VERSION::STRING
+    assert_equal(version_string, ::ViewComponent::VERSION::STRING)
   end
 
   def test_renders_component_with_translations
@@ -423,11 +428,11 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_renders_component_with_initializer_translations
-    err =
-      assert_raises ViewComponent::TranslateCalledBeforeRenderError do
-        render_inline(InitializerTranslationsComponent.new)
-      end
-    assert_includes err.message, "can't be used before rendering"
+    err = assert_raises(ViewComponent::TranslateCalledBeforeRenderError) do
+      render_inline(InitializerTranslationsComponent.new)
+    end
+
+    assert_includes(err.message, "can't be used before rendering")
   end
 
   def test_renders_component_with_rb_in_its_name
@@ -491,12 +496,11 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_validations_component
-    exception =
-      assert_raises ActiveModel::ValidationError do
-        render_inline(ValidationsComponent.new)
-      end
+    exception = assert_raises(ActiveModel::ValidationError) do
+      render_inline(ValidationsComponent.new)
+    end
 
-    assert_includes exception.message, "Validation failed: Content"
+    assert_includes(exception.message, "Validation failed: Content")
   end
 
   def test_renders_when_initializer_is_not_defined
@@ -506,10 +510,9 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raises_error_when_sidecar_template_is_missing
-    exception =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(MissingTemplateComponent.new)
-      end
+    exception = assert_raises(ViewComponent::TemplateError) do
+      render_inline(MissingTemplateComponent.new)
+    end
 
     assert_includes(
       exception.message,
@@ -518,28 +521,25 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raises_error_when_inline_and_sidecar_template_conflict
-    error =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(InlineSidecarConflictComponent.new)
-      end
+    error = assert_raises(ViewComponent::TemplateError) do
+      render_inline(InlineSidecarConflictComponent.new)
+    end
 
-    assert_includes error.message, "Template file and inline render method found for InlineSidecarConflictComponent."
+    assert_includes(error.message, "Template file and inline render method found for InlineSidecarConflictComponent.")
   end
 
   def test_raises_error_when_more_than_one_sidecar_template_is_present
-    error =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(TooManySidecarFilesComponent.new)
-      end
+    error = assert_raises(ViewComponent::TemplateError) do
+      render_inline(TooManySidecarFilesComponent.new)
+    end
 
-    assert_includes error.message, "More than one HTML template found for TooManySidecarFilesComponent."
+    assert_includes(error.message, "More than one HTML template found for TooManySidecarFilesComponent.")
   end
 
   def test_raises_error_when_more_than_one_sidecar_template_for_a_variant_is_present
-    error =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(TooManySidecarFilesForVariantComponent.new)
-      end
+    error = assert_raises(ViewComponent::TemplateError) do
+      render_inline(TooManySidecarFilesForVariantComponent.new)
+    end
 
     assert_includes(
       error.message,
@@ -553,10 +553,9 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raise_error_when_default_template_file_and_inline_default_call_exist
-    error =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(DefaultTemplateAndInlineDefaultTemplateComponent.new)
-      end
+    error = assert_raises(ViewComponent::TemplateError) do
+      render_inline(DefaultTemplateAndInlineDefaultTemplateComponent.new)
+    end
 
     assert_includes(
       error.message,
@@ -565,42 +564,39 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raise_error_when_variant_template_file_and_inline_variant_call_exist
-    error =
-      assert_raises ViewComponent::TemplateError do
-        with_variant :phone do
-          render_inline(VariantTemplateAndInlineVariantTemplateComponent.new)
-        end
+    error = assert_raises(ViewComponent::TemplateError) do
+      with_variant(:phone) do
+        render_inline(VariantTemplateAndInlineVariantTemplateComponent.new)
       end
+    end
 
     assert_includes(
       error.message,
       "Template file and inline render method found for variant 'phone' in " \
-      "VariantTemplateAndInlineVariantTemplateComponent."
+        "VariantTemplateAndInlineVariantTemplateComponent."
     )
   end
 
   def test_raise_error_when_variant_template_file_and_inline_variant_collide
-    error =
-      assert_raises ViewComponent::TemplateError do
-        with_variant :"mini-watch" do
-          render_inline(VariantTemplateAndInlineVariantCollisionComponent.new)
-        end
+    error = assert_raises(ViewComponent::TemplateError) do
+      with_variant(:"mini-watch") do
+        render_inline(VariantTemplateAndInlineVariantCollisionComponent.new)
       end
+    end
 
     assert_includes(
       error.message,
       "Colliding templates 'mini-watch' and 'mini__watch' found in " \
-      "VariantTemplateAndInlineVariantCollisionComponent."
+        "VariantTemplateAndInlineVariantCollisionComponent."
     )
   end
 
   def test_raise_error_when_variant_template_files_collide
-    error =
-      assert_raises ViewComponent::TemplateError do
-        with_variant :"mini-watch" do
-          render_inline(VariantTemplatesCollisionComponent.new)
-        end
+    error = assert_raises(ViewComponent::TemplateError) do
+      with_variant(:"mini-watch") do
+        render_inline(VariantTemplatesCollisionComponent.new)
       end
+    end
 
     assert_includes(
       error.message,
@@ -609,10 +605,9 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_raise_error_when_template_file_and_sidecar_directory_template_exist
-    error =
-      assert_raises ViewComponent::TemplateError do
-        render_inline(TemplateAndSidecarDirectoryTemplateComponent.new)
-      end
+    error = assert_raises(ViewComponent::TemplateError) do
+      render_inline(TemplateAndSidecarDirectoryTemplateComponent.new)
+    end
 
     assert_includes(
       error.message,
@@ -621,7 +616,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_with_custom_test_controller
-    with_controller_class CustomTestControllerController do
+    with_controller_class(CustomTestControllerController) do
       render_inline(CustomTestControllerComponent.new)
 
       assert_text("foo")
@@ -629,7 +624,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_uses_default_form_builder
-    with_controller_class DefaultFormBuilderController do
+    with_controller_class(DefaultFormBuilderController) do
       render_inline(DefaultFormBuilderComponent.new)
 
       assert_text("changed by default form builder")
@@ -637,23 +632,27 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_backtrace_returns_correct_file_and_line_number
-    error =
-      assert_raises NameError do
-        render_inline(ExceptionInTemplateComponent.new)
-      end
+    error = assert_raises(NameError) do
+      render_inline(ExceptionInTemplateComponent.new)
+    end
 
     component_error_index = (Rails::VERSION::MAJOR < 8) ? 0 : 1
-    assert_match %r{app/components/exception_in_template_component\.html\.erb:2}, error.backtrace[component_error_index]
+    assert_match(
+      %r{app/components/exception_in_template_component\.html\.erb:2},
+      error.backtrace[component_error_index]
+    )
   end
 
   def test_backtrace_returns_correct_file_and_line_number_in_slim
-    error =
-      assert_raises NameError do
-        render_inline(ExceptionInSlimTemplateComponent.new)
-      end
+    error = assert_raises(NameError) do
+      render_inline(ExceptionInSlimTemplateComponent.new)
+    end
 
     component_error_index = (Rails::VERSION::MAJOR < 8) ? 0 : 1
-    assert_match %r{app/components/exception_in_slim_template_component\.html\.slim:2}, error.backtrace[component_error_index]
+    assert_match(
+      %r{app/components/exception_in_slim_template_component\.html\.slim:2},
+      error.backtrace[component_error_index]
+    )
   end
 
   def test_render_collection
@@ -741,20 +740,18 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_render_collection_missing_collection_object
-    exception =
-      assert_raises ViewComponent::InvalidCollectionArgumentError do
-        render_inline(ProductComponent.with_collection("foo"))
-      end
+    exception = assert_raises(ViewComponent::InvalidCollectionArgumentError) do
+      render_inline(ProductComponent.with_collection("foo"))
+    end
 
-    assert_includes exception.message, "Make sure it responds to `to_ary`"
+    assert_includes(exception.message, "Make sure it responds to `to_ary`")
   end
 
   def test_render_collection_missing_arg
     products = [Product.new(name: "Radio clock"), Product.new(name: "Mints")]
-    exception =
-      assert_raises ArgumentError do
-        render_inline(ProductComponent.with_collection(products))
-      end
+    exception = assert_raises(ArgumentError) do
+      render_inline(ProductComponent.with_collection(products))
+    end
 
     assert_match(/missing keyword/, exception.message)
     assert_match(/notice/, exception.message)
@@ -770,13 +767,13 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_collection_component_missing_parameter_name
-    assert_raises ViewComponent::MissingCollectionArgumentError do
+    assert_raises(ViewComponent::MissingCollectionArgumentError) do
       render_inline(MissingCollectionParameterNameComponent.with_collection([]))
     end
   end
 
   def test_collection_component_missing_default_parameter_name
-    assert_raises ViewComponent::MissingCollectionArgumentError do
+    assert_raises(ViewComponent::MissingCollectionArgumentError) do
       render_inline(
         MissingDefaultCollectionParameterComponent.with_collection([Product.new(name: "Mints")])
       )
@@ -791,7 +788,7 @@ class RenderingTest < ViewComponent::TestCase
     end
 
     # Rails main raises ActiveModel::UnknownAttributeError before ViewComponent can check
-    assert [ViewComponent::MissingCollectionArgumentError, ActiveModel::UnknownAttributeError].include?(error.class)
+    assert([ViewComponent::MissingCollectionArgumentError, ActiveModel::UnknownAttributeError].include?(error.class))
   end
 
   def test_collection_component_present_custom_parameter_name_with_activemodel
@@ -804,10 +801,9 @@ class RenderingTest < ViewComponent::TestCase
 
   def test_component_with_invalid_parameter_names
     with_new_cache do
-      exception =
-        assert_raises ViewComponent::ReservedParameterError do
-          InvalidParametersComponent.__vc_compile(raise_errors: true)
-        end
+      exception = assert_raises(ViewComponent::ReservedParameterError) do
+        InvalidParametersComponent.__vc_compile(raise_errors: true)
+      end
 
       assert_match(/InvalidParametersComponent initializer can't accept the parameter/, exception.message)
     end
@@ -815,10 +811,9 @@ class RenderingTest < ViewComponent::TestCase
 
   def test_component_with_invalid_named_parameter_names
     with_new_cache do
-      exception =
-        assert_raises ViewComponent::ReservedParameterError do
-          InvalidNamedParametersComponent.__vc_compile(raise_errors: true)
-        end
+      exception = assert_raises(ViewComponent::ReservedParameterError) do
+        InvalidNamedParametersComponent.__vc_compile(raise_errors: true)
+      end
 
       assert_match(
         /InvalidNamedParametersComponent initializer can't accept the parameter `content`/,
@@ -860,7 +855,7 @@ class RenderingTest < ViewComponent::TestCase
   def test_inherited_inline_component_inherits_inline_method
     render_inline(InlineInheritedComponent.new)
 
-    assert_predicate InlineInheritedComponent, :__vc_compiled?
+    assert_predicate(InlineInheritedComponent, :__vc_compiled?)
     assert_selector("input[type='text'][name='name']")
   end
 
@@ -873,131 +868,130 @@ class RenderingTest < ViewComponent::TestCase
   def test_does_not_render_passed_in_content_if_render_is_false
     start_time = Time.now
 
-    render_inline ConditionalRenderComponent.new(should_render: false) do |c|
-      c.render SleepComponent.new(seconds: 5)
+    render_inline(ConditionalRenderComponent.new(should_render: false)) do |c|
+      c.render(SleepComponent.new(seconds: 5))
     end
 
     total = Time.now - start_time
 
-    assert total < 1
+    assert(total < 1)
   end
 
   def test_render_in_returns_html_safe_string_when_render_is_false
     render_inline(ConditionalRenderComponent.new(should_render: false))
 
-    assert_predicate @rendered_content, :html_safe?
+    assert_predicate(@rendered_content, :html_safe?)
   end
 
   def test_collection_parameter_does_not_require_compile
-    dynamic_component =
-      Class.new(ViewComponent::Base) do
-        with_collection_parameter :greeting
+    dynamic_component = Class.new(ViewComponent::Base) do
+      with_collection_parameter(:greeting)
 
-        def initialize(greeting = "hello world")
-          @greeting = greeting
-        end
-
-        def call
-          content_tag :h1, @greeting
-        end
+      def initialize(greeting = "hello world")
+        @greeting = greeting
       end
+
+      def call
+        content_tag(:h1, @greeting)
+      end
+    end
 
     # Necessary because anonymous classes don't have a `name` property
     Object.const_set(:MY_COMPONENT, dynamic_component)
 
-    render_inline MY_COMPONENT.new
-    assert_selector "h1", text: "hello world"
+    render_inline(MY_COMPONENT.new)
+    assert_selector("h1", text: "hello world")
 
-    render_inline MY_COMPONENT.with_collection(["hello world", "hello view component"])
-    assert_selector "h1", text: "hello world"
-    assert_selector "h1", text: "hello view component"
+    render_inline(MY_COMPONENT.with_collection(["hello world", "hello view component"]))
+    assert_selector("h1", text: "hello world")
+    assert_selector("h1", text: "hello view component")
   ensure
     Object.send(:remove_const, :MY_COMPONENT)
   end
 
   def test_with_request_url
-    with_request_url "/" do
-      render_inline UrlForComponent.new
-      assert_text "/?key=value"
+    with_request_url("/") do
+      render_inline(UrlForComponent.new)
+      assert_text("/?key=value")
     end
 
-    with_request_url "/products" do
-      render_inline UrlForComponent.new
-      assert_text "/products?key=value"
+    with_request_url("/products") do
+      render_inline(UrlForComponent.new)
+      assert_text("/products?key=value")
     end
 
-    with_request_url "/products" do
-      assert_equal "/products", vc_test_request.path
+    with_request_url("/products") do
+      assert_equal("/products", vc_test_request.path)
     end
   end
 
   def test_with_request_url_with_query_parameters
-    with_request_url "/?mykey=myvalue" do
-      render_inline UrlForComponent.new
-      assert_text "/?key=value&mykey=myvalue"
+    with_request_url("/?mykey=myvalue") do
+      render_inline(UrlForComponent.new)
+      assert_text("/?key=value&mykey=myvalue")
     end
 
-    with_request_url "/?mykey=myvalue&otherkey=othervalue" do
-      render_inline UrlForComponent.new
-      assert_text "/?key=value&mykey=myvalue&otherkey=othervalue"
+    with_request_url("/?mykey=myvalue&otherkey=othervalue") do
+      render_inline(UrlForComponent.new)
+      assert_text("/?key=value&mykey=myvalue&otherkey=othervalue")
     end
 
-    with_request_url "/products?mykey=myvalue" do
-      render_inline UrlForComponent.new
-      assert_text "/products?key=value&mykey=myvalue"
+    with_request_url("/products?mykey=myvalue") do
+      render_inline(UrlForComponent.new)
+      assert_text("/products?key=value&mykey=myvalue")
     end
 
-    with_request_url "/products?mykey=myvalue&otherkey=othervalue" do
-      assert_equal "/products", vc_test_request.path
-      assert_equal "mykey=myvalue&otherkey=othervalue", vc_test_request.query_string
-      assert_equal "/products?mykey=myvalue&otherkey=othervalue", vc_test_request.fullpath
-      assert_instance_of ActiveSupport::HashWithIndifferentAccess, vc_test_request.query_parameters
+    with_request_url("/products?mykey=myvalue&otherkey=othervalue") do
+      assert_equal("/products", vc_test_request.path)
+      assert_equal("mykey=myvalue&otherkey=othervalue", vc_test_request.query_string)
+      assert_equal("/products?mykey=myvalue&otherkey=othervalue", vc_test_request.fullpath)
+      assert_instance_of(ActiveSupport::HashWithIndifferentAccess, vc_test_request.query_parameters)
     end
 
-    with_request_url "/products?mykey[mynestedkey]=myvalue" do
+    with_request_url("/products?mykey[mynestedkey]=myvalue") do
       assert_equal({"mynestedkey" => "myvalue"}, vc_test_request.parameters["mykey"])
     end
   end
 
   def test_with_request_url_with_host
-    with_request_url "/", host: "app.example.com" do
-      render_inline UrlForComponent.new(only_path: false)
-      assert_text "http://app.example.com/?key=value"
+    with_request_url("/", host: "app.example.com") do
+      render_inline(UrlForComponent.new(only_path: false))
+      assert_text("http://app.example.com/?key=value")
     end
 
-    with_request_url "/products", host: "app.example.com" do
-      render_inline UrlForComponent.new(only_path: false)
-      assert_text "http://app.example.com/products?key=value"
+    with_request_url("/products", host: "app.example.com") do
+      render_inline(UrlForComponent.new(only_path: false))
+      assert_text("http://app.example.com/products?key=value")
     end
 
-    with_request_url "/products", host: "app.example.com" do
-      assert_equal "app.example.com", vc_test_request.host
+    with_request_url("/products", host: "app.example.com") do
+      assert_equal("app.example.com", vc_test_request.host)
     end
   end
 
   def test_with_request_url_with_https_protocol
-    with_request_url "/", protocol: :https do
-      render_inline UrlForComponent.new(only_path: false)
-      assert_text "https://test.host/?key=value"
+    with_request_url("/", protocol: :https) do
+      render_inline(UrlForComponent.new(only_path: false))
+      assert_text("https://test.host/?key=value")
     end
 
-    with_request_url "/products", protocol: :https, host: "secure.example.com" do
-      render_inline UrlForComponent.new(only_path: false)
-      assert_text "https://secure.example.com/products?key=value"
+    with_request_url("/products", protocol: :https, host: "secure.example.com") do
+      render_inline(UrlForComponent.new(only_path: false))
+      assert_text("https://secure.example.com/products?key=value")
     end
 
-    with_request_url "/products", protocol: :https do
-      assert_equal "https", vc_test_request.scheme
-      assert vc_test_request.ssl?
+    with_request_url("/products", protocol: :https) do
+      assert_equal("https", vc_test_request.scheme)
+      assert(vc_test_request.ssl?)
     end
   end
 
   def test_components_share_helpers_state
     PartialHelper::State.reset
 
-    render_inline PartialHelperComponent.new
+    render_inline(PartialHelperComponent.new)
 
-    assert_equal 1, PartialHelper::State.calls
+    assert_equal(1, PartialHelper::State.calls)
   end
 
   def test_output_preamble
@@ -1038,7 +1032,7 @@ class RenderingTest < ViewComponent::TestCase
 
   def test_multithread_render
     ViewComponent::CompileCache.cache.delete(MyComponent)
-    Rails.env.stub :test?, true do
+    Rails.env.stub(:test?, true) do
       threads = Array.new(100) do
         Thread.new do
           render_inline(MyComponent.new)
@@ -1078,8 +1072,8 @@ class RenderingTest < ViewComponent::TestCase
     Object.send(:remove_const, :MyComponent) if defined?(MyComponent)
     Object.send(:remove_const, :InheritedWithOwnTemplateComponent) if defined?(InheritedWithOwnTemplateComponent)
 
-    load "test/sandbox/app/components/my_component.rb"
-    load "test/sandbox/app/components/inherited_with_own_template_component.rb"
+    load("test/sandbox/app/components/my_component.rb")
+    load("test/sandbox/app/components/inherited_with_own_template_component.rb")
 
     render_inline(MyComponent.new)
     assert_selector("div", text: "hello,world!")
@@ -1104,19 +1098,19 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_variant_propagates_to_parent
-    with_variant :variant do
+    with_variant(:variant) do
       render_inline(Level3Component.new)
     end
 
-    assert_selector ".level3-component.variant .level2-component.variant .level1-component"
+    assert_selector(".level3-component.variant .level2-component.variant .level1-component")
   end
 
   def test_child_components_fall_back_to_default_variant
-    with_variant :non_existent_variant do
+    with_variant(:non_existent_variant) do
       render_inline(Level3Component.new)
     end
 
-    assert_selector ".level3-component.base .level2-component.base .level1-component"
+    assert_selector(".level3-component.base .level2-component.base .level1-component")
   end
 
   def test_child_components_can_render_parent_with_inline_templates
@@ -1126,30 +1120,30 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_variant_propagates_to_parent_with_inline_templates
-    with_variant :variant do
+    with_variant(:variant) do
       render_inline(InlineLevel3Component.new)
     end
 
-    assert_selector ".level3-component.variant .level2-component.variant .level1-component"
+    assert_selector(".level3-component.variant .level2-component.variant .level1-component")
   end
 
   def test_child_components_fall_back_to_default_variant_with_inline_templates
-    with_variant :non_existent_variant do
+    with_variant(:non_existent_variant) do
       render_inline(InlineLevel3Component.new)
     end
 
-    assert_selector ".level3-component.base .level2-component.base .level1-component"
+    assert_selector(".level3-component.base .level2-component.base .level1-component")
   end
 
   def test_component_renders_without_trailing_whitespace
     template = File.read(Rails.root.join("app/components/trailing_whitespace_component.html.erb"))
-    assert template =~ /\s+\z/, "Template does not contain any trailing whitespace"
+    assert(template =~ /\s+\z/, "Template does not contain any trailing whitespace")
 
     without_template_annotations do
       render_inline(TrailingWhitespaceComponent.new)
     end
 
-    refute @rendered_content =~ /\s+\z/, "Rendered component contains trailing whitespace"
+    refute(@rendered_content =~ /\s+\z/, "Rendered component contains trailing whitespace")
   end
 
   def test_renders_nested_collection
@@ -1159,7 +1153,7 @@ class RenderingTest < ViewComponent::TestCase
     index = 0
 
     assert_selector(".nested", count: 4) do |node|
-      assert "#{items[index]}, Hello helper method" == node.text
+      assert("#{items[index]}, Hello helper method" == node.text)
       index += 1
     end
   end
@@ -1172,7 +1166,7 @@ class RenderingTest < ViewComponent::TestCase
 
           t1 = Thread.new do
             mutex.synchronize do
-              sleep 0.02
+              sleep(0.02)
               render_inline(ContentEvalComponent.new)
             end
           end
@@ -1180,7 +1174,7 @@ class RenderingTest < ViewComponent::TestCase
           t = Thread.new do
             render_inline(ContentEvalComponent.new) do
               mutex.synchronize do
-                sleep 0.01
+                sleep(0.01)
               end
             end
           end
@@ -1215,7 +1209,7 @@ class RenderingTest < ViewComponent::TestCase
       render_inline(InlineTrailingWhitespaceComponent.new)
     end
 
-    refute @rendered_content =~ /\s+\z/, "Rendered component contains trailing whitespace"
+    refute(@rendered_content =~ /\s+\z/, "Rendered component contains trailing whitespace")
   end
 
   def test_with_format
@@ -1228,16 +1222,15 @@ class RenderingTest < ViewComponent::TestCase
 
   def test_with_format_missing
     with_format(:xml) do
-      exception =
-        assert_raises ViewComponent::MissingTemplateError do
-          render_inline(MultipleFormatsComponent.new)
-        end
+      exception = assert_raises(ViewComponent::MissingTemplateError) do
+        render_inline(MultipleFormatsComponent.new)
+      end
 
       assert_includes(
         exception.message,
         "No templates for MultipleFormatsComponent match the request"
       )
-      assert_includes exception.message, ":xml"
+      assert_includes(exception.message, ":xml")
     end
   end
 
@@ -1304,7 +1297,7 @@ class RenderingTest < ViewComponent::TestCase
   end
 
   def test_custom_base
-    custom_view = CustomView.with_empty_template_cache.with_view_paths []
+    custom_view = CustomView.with_empty_template_cache.with_view_paths([])
 
     assert_includes("Hi!", custom_view.render(GreetingComponent.new))
   end
@@ -1371,9 +1364,9 @@ class RenderingTest < ViewComponent::TestCase
   def test_around_render_html_unsafe_output_is_escaped
     warnings = capture_warnings { render_inline(UnsafeAroundRenderComponent.new) }
 
-    assert_includes @rendered_content, "&lt;script&gt;alert(1)&lt;/script&gt;"
-    refute_includes @rendered_content, "<script>"
-    assert_predicate @rendered_content, :html_safe?
+    assert_includes(@rendered_content, "&lt;script&gt;alert(1)&lt;/script&gt;")
+    refute_includes(@rendered_content, "<script>")
+    assert_predicate(@rendered_content, :html_safe?)
     assert(
       warnings.any? { |warning| warning.include?("around_render returned an HTML-unsafe string") },
       "Rendering UnsafeAroundRenderComponent did not emit an HTML safety warning"
@@ -1382,16 +1375,16 @@ class RenderingTest < ViewComponent::TestCase
 
   def test_render_partial_with_yield
     render_inline(PartialWithYieldComponent.new)
-    assert_text "hello world", exact: true, normalize_ws: true
+    assert_text("hello world", exact: true, normalize_ws: true)
   end
 
   def test_render_partial_with_yield_form
-    assert_includes render_inline(PartialWithYieldFormComponent.new).css("label").to_html, "world"
+    assert_includes(render_inline(PartialWithYieldFormComponent.new).css("label").to_html, "world")
   end
 
   def test_render_partial_with_yield_and_method_call
     render_inline(PartialWithYieldAndMethodCallComponent.new)
-    assert_text "hello world", exact: true, normalize_ws: true
+    assert_text("hello world", exact: true, normalize_ws: true)
   end
 
   class I18nTestComponent < ViewComponent::Base
@@ -1404,7 +1397,7 @@ class RenderingTest < ViewComponent::TestCase
     end
 
     def call
-      content_tag :div, t(".message")
+      content_tag(:div, t(".message"))
     end
   end
 

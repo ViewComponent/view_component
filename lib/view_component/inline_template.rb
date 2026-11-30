@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-module ViewComponent # :nodoc:
+# :nodoc:
+module ViewComponent
   module InlineTemplate
     extend ActiveSupport::Concern
 

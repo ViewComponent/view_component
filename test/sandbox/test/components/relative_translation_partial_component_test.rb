@@ -6,6 +6,6 @@ class RelativeTranslationPartialBlockComponentTest < ViewComponent::TestCase
   def test_relative_translation_in_partial_block
     render_inline(RelativeTranslationPartialBlockComponent.new)
 
-    assert_text "Partial Title"
+    assert_text("Partial Title")
   end
 end

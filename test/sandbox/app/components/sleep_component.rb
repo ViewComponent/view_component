@@ -6,7 +6,7 @@ class SleepComponent < ViewComponent::Base
   end
 
   def call
-    sleep @seconds
+    sleep(@seconds)
     "sleep!"
   end
 end

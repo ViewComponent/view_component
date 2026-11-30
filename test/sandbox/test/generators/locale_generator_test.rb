@@ -16,7 +16,7 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/user_component.yml" do |content|
+      assert_file("app/components/user_component.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
         assert_match(/^  hello: Hello\n/, content)
       end
@@ -24,10 +24,10 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
   end
 
   def test_component_generator_with_arguments
-    run_generator %w[user name]
+    run_generator(%w[user name])
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/user_component.yml" do |content|
+      assert_file("app/components/user_component.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
         assert_match(/^  name: Name\n/, content)
         assert_no_match(/^  hello: Hello\n/, content)
@@ -41,7 +41,7 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
     end
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/user_component.#{locale}.yml" do |content|
+      assert_file("app/components/user_component.#{locale}.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
         assert_match(/^  hello: Hello\n/, content)
       end
@@ -49,10 +49,10 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
   end
 
   def test_component_generator_with_sidecar
-    run_generator %w[user --sidecar]
+    run_generator(%w[user --sidecar])
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/user_component/user_component.yml" do |content|
+      assert_file("app/components/user_component/user_component.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
@@ -60,21 +60,21 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
 
   def test_component_generator_with_sidecar_with_generate_distinct_locale_files
     with_generate_distinct_locale_files do
-      run_generator %w[user --sidecar]
+      run_generator(%w[user --sidecar])
     end
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/user_component/user_component.#{locale}.yml" do |content|
+      assert_file("app/components/user_component/user_component.#{locale}.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
   end
 
   def test_component_with_namespace
-    run_generator %w[admins/user]
+    run_generator(%w[admins/user])
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/admins/user_component.yml" do |content|
+      assert_file("app/components/admins/user_component.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
@@ -82,21 +82,21 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
 
   def test_component_with_namespace_with_generate_distinct_locale_files
     with_generate_distinct_locale_files do
-      run_generator %w[admins/user]
+      run_generator(%w[admins/user])
     end
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/admins/user_component.#{locale}.yml" do |content|
+      assert_file("app/components/admins/user_component.#{locale}.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
   end
 
   def test_component_with_namespace_and_sidecar
-    run_generator %w[admins/user --sidecar]
+    run_generator(%w[admins/user --sidecar])
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/admins/user_component/user_component.yml" do |content|
+      assert_file("app/components/admins/user_component/user_component.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
@@ -104,11 +104,11 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
 
   def test_component_with_namespace_and_sidecar_with_generate_distinct_locale_files
     with_generate_distinct_locale_files do
-      run_generator %w[admins/user --sidecar]
+      run_generator(%w[admins/user --sidecar])
     end
 
     I18n.available_locales.each do |locale|
-      assert_file "app/components/admins/user_component/user_component.#{locale}.yml" do |content|
+      assert_file("app/components/admins/user_component/user_component.#{locale}.yml") do |content|
         assert_match(/^#{locale}:\n/, content)
       end
     end
@@ -117,11 +117,11 @@ class LocaleGeneratorTest < Rails::Generators::TestCase
   def test_component_with_generate_sidecar
     with_generate_sidecar(true) do
       with_generate_distinct_locale_files do
-        run_generator %w[user]
+        run_generator(%w[user])
       end
 
       I18n.available_locales.each do |locale|
-        assert_file "app/components/user_component/user_component.#{locale}.yml" do |content|
+        assert_file("app/components/user_component/user_component.#{locale}.yml") do |content|
           assert_match(/^#{locale}:\n/, content)
         end
       end

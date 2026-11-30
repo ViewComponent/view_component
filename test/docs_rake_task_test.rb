@@ -4,7 +4,7 @@ require "test_helper"
 
 class DocsRakeTaskTest < ActiveSupport::TestCase
   def test_rake_task
-    load "Rakefile"
+    load("Rakefile")
 
     assert_nothing_raised do
       Rake::Task["docs:build"].invoke

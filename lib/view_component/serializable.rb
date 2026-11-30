@@ -7,7 +7,8 @@ module ViewComponent
   module Serializable
     extend ActiveSupport::Concern
 
-    class UnserializableError < ArgumentError; end
+    class UnserializableError < ArgumentError
+    end
 
     class_methods do
       # Returns a Proxy that captures this class and its initialization arguments,
@@ -21,6 +22,7 @@ module ViewComponent
 
         ViewComponent::Serializable::Proxy.new(self, *args)
       end
+
       ruby2_keywords :render_later
     end
   end

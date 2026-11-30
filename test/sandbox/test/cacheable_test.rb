@@ -29,68 +29,68 @@ class CacheableTest < ViewComponent::TestCase
     CacheableComponent.cache_digest
     memoized = digest_cache_size
 
-    assert_operator memoized, :>, 0
+    assert_operator(memoized, :>, 0)
 
     ViewComponent::CacheDigest.register(CacheableComponent)
 
-    assert_equal memoized, digest_cache_size
+    assert_equal(memoized, digest_cache_size)
   end
 
   def test_registering_a_new_component_expires_memoized_digests
     clear_digest_cache
     CacheableComponent.cache_digest
 
-    assert_operator digest_cache_size, :>, 0
+    assert_operator(digest_cache_size, :>, 0)
 
     ViewComponent::CacheDigest.registry.delete("cacheable_component")
     ViewComponent::CacheDigest.register(CacheableComponent)
 
-    assert_equal 0, digest_cache_size
+    assert_equal(0, digest_cache_size)
   end
 
   def test_only_components_declaring_cache_on_cache_their_output
-    assert_predicate CacheableComponent, :__vc_caches_output?
-    refute_predicate ErbComponent, :__vc_caches_output?
+    assert_predicate(CacheableComponent, :__vc_caches_output?)
+    refute_predicate(ErbComponent, :__vc_caches_output?)
   end
 
   def test_cache_on_declares_key_methods
-    assert_equal [:title], CacheableComponent.__vc_cache_on
+    assert_equal([:title], CacheableComponent.__vc_cache_on)
   end
 
   def test_component_without_cache_on_does_not_cache_output
-    refute_predicate CacheableParentComponent, :__vc_caches_output?
-    assert_predicate CacheableComponent, :__vc_caches_output?
+    refute_predicate(CacheableParentComponent, :__vc_caches_output?)
+    assert_predicate(CacheableComponent, :__vc_caches_output?)
   end
 
   def test_cache_digest_is_computable_outside_a_request
     digest = CacheableComponent.cache_digest
 
-    assert_kind_of String, digest
-    refute_empty digest
+    assert_kind_of(String, digest)
+    refute_empty(digest)
   end
 
   def test_cache_digest_raises_when_a_ruby_dependency_fails_to_load
     error = assert_raises(RuntimeError) { CacheableRaisingRubyDependencyComponent.cache_digest }
 
-    assert_equal "raising Ruby dependency", error.message
+    assert_equal("raising Ruby dependency", error.message)
   end
 
   def test_cache_digest_raises_when_a_template_dependency_fails_to_load
     error = assert_raises(RuntimeError) { CacheableRaisingTemplateDependencyComponent.cache_digest }
 
-    assert_equal "raising template dependency", error.message
+    assert_equal("raising template dependency", error.message)
   end
 
   def test_cache_digest_raises_when_an_explicit_dependency_fails_to_load
     error = assert_raises(RuntimeError) { CacheableRaisingExplicitDependencyComponent.cache_digest }
 
-    assert_equal "raising Ruby dependency", error.message
+    assert_equal("raising Ruby dependency", error.message)
   end
 
   def test_cache_digest_raises_when_a_digest_source_cannot_be_read
     error = assert_raises(Errno::EISDIR) { CacheableUnreadableDigestSourceComponent.cache_digest }
 
-    assert_includes error.message, "cacheable_unreadable_digest_source_component.yml"
+    assert_includes(error.message, "cacheable_unreadable_digest_source_component.yml")
   end
 
   def test_digest_source_hashes_binary_ruby_files_without_scanning_them
@@ -101,10 +101,10 @@ class CacheableTest < ViewComponent::TestCase
       component.stub(:identifier, path) do
         File.binwrite(path, "\xFF\xFE render Template Dependency:".b)
         source = ViewComponent::CacheDigest::Resolver.instance.source_for(component)
-        assert_includes source, "Resolved Dependency: #{path} #{ActiveSupport::Digest.hexdigest(File.binread(path))}"
+        assert_includes(source, "Resolved Dependency: #{path} #{ActiveSupport::Digest.hexdigest(File.binread(path))}")
 
         File.binwrite(path, "\xFF\xFD".b)
-        refute_equal source, ViewComponent::CacheDigest::Resolver.instance.source_for(component)
+        refute_equal(source, ViewComponent::CacheDigest::Resolver.instance.source_for(component))
       end
     end
   end
@@ -143,7 +143,7 @@ class CacheableTest < ViewComponent::TestCase
 
   def test_cache_digest_tracks_lexically_namespaced_children
     render_inline(CacheDigestNamespace::ParentComponent.new)
-    assert_text "namespaced child"
+    assert_text("namespaced child")
 
     assert_digest_changes(
       "app/components/cache_digest_namespace/child_component.html.erb",
@@ -163,16 +163,16 @@ class CacheableTest < ViewComponent::TestCase
     RUBY
     dependencies, partials = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    assert_includes dependencies, "view_component/cache_digest/cache_digest_namespace/child_component"
-    refute_includes dependencies, "view_component/cache_digest/child_component"
-    assert_empty partials
+    assert_includes(dependencies, "view_component/cache_digest/cache_digest_namespace/child_component")
+    refute_includes(dependencies, "view_component/cache_digest/child_component")
+    assert_empty(partials)
   end
 
   def test_absolute_dependencies_ignore_lexical_nesting
     source = "module CacheDigestNamespace; render ::ChildComponent.new; end"
     dependencies, = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    assert_equal ["view_component/cache_digest/child_component"], dependencies
+    assert_equal(["view_component/cache_digest/child_component"], dependencies)
   end
 
   def test_dependency_discovery_restores_lexical_scope_after_nested_bodies
@@ -187,20 +187,23 @@ class CacheableTest < ViewComponent::TestCase
     RUBY
     dependencies, partials = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    assert_equal [
-      "view_component/cache_digest/cache_digest_namespace/parent_component",
-      "view_component/cache_digest/cache_digest_namespace/child_component",
-      "view_component/cache_digest/child_component"
-    ], dependencies
-    assert_empty partials
+    assert_equal(
+      [
+        "view_component/cache_digest/cache_digest_namespace/parent_component",
+        "view_component/cache_digest/cache_digest_namespace/child_component",
+        "view_component/cache_digest/child_component"
+      ],
+      dependencies
+    )
+    assert_empty(partials)
   end
 
   def test_qualified_class_declarations_do_not_add_enclosing_namespaces_to_nesting
     source = "class CacheDigestNamespace::ParentComponent; render ChildComponent.new; end"
     dependencies, = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    assert_includes dependencies, "view_component/cache_digest/child_component"
-    refute_includes dependencies, "view_component/cache_digest/cache_digest_namespace/child_component"
+    assert_includes(dependencies, "view_component/cache_digest/child_component")
+    refute_includes(dependencies, "view_component/cache_digest/cache_digest_namespace/child_component")
   end
 
   def test_template_dependencies_resolve_constants_in_the_component
@@ -212,28 +215,28 @@ class CacheableTest < ViewComponent::TestCase
       "test/template"
     )
 
-    assert_equal ["view_component/cache_digest/cache_digest_namespace/child_component"], dependencies
+    assert_equal(["view_component/cache_digest/cache_digest_namespace/child_component"], dependencies)
   end
 
   def test_dependency_lookup_finds_inherited_constants
     source = "class CacheDigestNamespace::InheritedTemplateComponent; render Child.new; end"
     dependencies, = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    assert_includes dependencies, "view_component/cache_digest/cache_digest_namespace/child_component"
+    assert_includes(dependencies, "view_component/cache_digest/cache_digest_namespace/child_component")
   end
 
   def test_dependency_lookup_respects_non_component_constants_shadowing_components
     source = "class CacheDigestNamespace::TemplateComponent; value = ErbComponent; end"
     dependencies, = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    refute_includes dependencies, "view_component/cache_digest/erb_component"
+    refute_includes(dependencies, "view_component/cache_digest/erb_component")
   end
 
   def test_qualified_dependency_lookup_does_not_fall_back_to_top_level_constants
     source = "module CacheDigestNamespace; value = TemplateComponent::MyComponent; end"
     dependencies, = ViewComponent::CacheDigest.renders_in(source, "test/template")
 
-    refute_includes dependencies, "view_component/cache_digest/my_component"
+    refute_includes(dependencies, "view_component/cache_digest/my_component")
   end
 
   def test_cache_digest_changes_when_an_untracked_child_template_changes
@@ -253,8 +256,8 @@ class CacheableTest < ViewComponent::TestCase
   end
 
   def test_cache_digest_changes_when_a_transitive_untracked_dependency_changes
-    refute_predicate UntrackedChildComponent, :__vc_caches_output?
-    refute_predicate HTTPUntrackedComponent, :__vc_caches_output?
+    refute_predicate(UntrackedChildComponent, :__vc_caches_output?)
+    refute_predicate(HTTPUntrackedComponent, :__vc_caches_output?)
 
     assert_digest_changes(
       "app/components/http_untracked_component.html.erb",
@@ -298,38 +301,42 @@ class CacheableTest < ViewComponent::TestCase
     template = build_template("<%# Template Dependency: CacheableChildComponent %>")
     dependencies = ActionView::DependencyTracker.find_dependencies("test/template", template, [])
 
-    assert_includes dependencies, "view_component/cache_digest/cacheable_child_component"
+    assert_includes(dependencies, "view_component/cache_digest/cacheable_child_component")
     # The raw class name would resolve to nothing, so it's replaced rather than added.
-    refute_includes dependencies, "CacheableChildComponent"
+    refute_includes(dependencies, "CacheableChildComponent")
   end
 
   def test_declared_template_paths_are_left_alone
     template = build_template("<%# Template Dependency: integration_examples/erb_partial %>")
     dependencies = ActionView::DependencyTracker.find_dependencies("test/template", template, [])
 
-    assert_includes dependencies, "integration_examples/erb_partial"
+    assert_includes(dependencies, "integration_examples/erb_partial")
   end
 
   def test_declared_names_that_are_not_components_are_left_alone
-    assert_empty ViewComponent::CacheDigest.explicit_component_dependencies(
-      "# Template Dependency: NotAConstantAnywhere"
+    assert_empty(
+      ViewComponent::CacheDigest.explicit_component_dependencies(
+        "# Template Dependency: NotAConstantAnywhere"
+      )
     )
-    assert_empty ViewComponent::CacheDigest.explicit_component_dependencies(
-      "# Template Dependency: ActiveSupport::Digest"
+    assert_empty(
+      ViewComponent::CacheDigest.explicit_component_dependencies(
+        "# Template Dependency: ActiveSupport::Digest"
+      )
     )
-    assert_empty ViewComponent::CacheDigest.explicit_component_dependencies("no declarations here")
+    assert_empty(ViewComponent::CacheDigest.explicit_component_dependencies("no declarations here"))
   end
 
   def test_declared_components_resolve_without_opting_into_caching
-    refute_predicate ErbComponent, :__vc_caches_output?
+    refute_predicate(ErbComponent, :__vc_caches_output?)
 
     with_registry("cacheable_component" => "CacheableComponent") do
       template = build_template("<%# Template Dependency: ErbComponent %>")
       dependencies = ActionView::DependencyTracker.find_dependencies("test/template", template, [])
 
-      assert_includes dependencies, "view_component/cache_digest/erb_component"
-      refute_includes dependencies, "ErbComponent"
-      assert_equal ErbComponent, ViewComponent::CacheDigest.component_for("view_component/cache_digest/erb_component")
+      assert_includes(dependencies, "view_component/cache_digest/erb_component")
+      refute_includes(dependencies, "ErbComponent")
+      assert_equal(ErbComponent, ViewComponent::CacheDigest.component_for("view_component/cache_digest/erb_component"))
     end
   end
 
@@ -353,10 +360,14 @@ class CacheableTest < ViewComponent::TestCase
         ],
         dependencies
       )
-      assert_equal HTTPUntrackedComponent,
+      assert_equal(
+        HTTPUntrackedComponent,
         ViewComponent::CacheDigest.component_for("view_component/cache_digest/http_untracked_component")
-      assert_equal UntrackedChildComponent,
+      )
+      assert_equal(
+        UntrackedChildComponent,
         ViewComponent::CacheDigest.component_for("view_component/cache_digest/custom/untracked_child")
+      )
     end
   end
 
@@ -482,12 +493,12 @@ class CacheableTest < ViewComponent::TestCase
     resolver = ViewComponent::CacheDigest::Resolver.instance
     source_for = resolver.method(:source_for)
 
-    resolver.stub(:source_for, ->(component) { built << component && source_for.call(component) }) do
+    resolver.stub(:source_for, -> (component) { built << component && source_for.call(component) }) do
       CacheableDiamondComponent.cache_digest
     end
 
-    assert_equal built.uniq, built
-    assert_includes built, CacheableChildComponent
+    assert_equal(built.uniq, built)
+    assert_includes(built, CacheableChildComponent)
   ensure
     clear_digest_cache
   end
@@ -504,23 +515,24 @@ class CacheableTest < ViewComponent::TestCase
 
     Dir.stub(:glob, scan) { CacheableDiamondComponent.cache_digest }
 
-    assert_equal 1, scans
+    assert_equal(1, scans)
   ensure
     clear_digest_cache
   end
 
   def test_file_caching_preserves_the_digest
     clear_digest_cache
-    uncached = ->(&block) { block.call }
-    without_memoization = ->(_key, &block) { block.call }
+    uncached = -> (&block) { block.call }
+    without_memoization = -> (_key, &block) { block.call }
     expected = ViewComponent::CompileCache.stub(:with_sidecar_files_cache, uncached) do
       ViewComponent::CacheDigest.stub(:memoize, without_memoization) do
         CacheableDiamondComponent.cache_digest
       end
     end
+
     clear_digest_cache
 
-    assert_equal expected, CacheableDiamondComponent.cache_digest
+    assert_equal(expected, CacheableDiamondComponent.cache_digest)
   ensure
     clear_digest_cache
   end
@@ -534,23 +546,26 @@ class CacheableTest < ViewComponent::TestCase
       hashes += 1 if content.b == source
       hexdigest.call(content)
     end
+
     expected = resolver.source_for(CacheableComponent)
 
     ActiveSupport::Digest.stub(:hexdigest, hash_source) do
       ViewComponent::CacheDigest.memoizing do
-        assert_equal expected, resolver.source_for(CacheableComponent)
+        assert_equal(expected, resolver.source_for(CacheableComponent))
         resolver.source_for(CacheableSubclassComponent)
-        assert_equal 1, hashes
+        assert_equal(1, hashes)
       end
 
-      assert_equal expected, resolver.source_for(CacheableComponent)
-      assert_equal 2, hashes
+      assert_equal(expected, resolver.source_for(CacheableComponent))
+      assert_equal(2, hashes)
     end
   end
 
   def test_cold_digests_share_ruby_reads_between_hashing_and_dependency_discovery
-    skip "Text reads can change source bytes" if File::ALT_SEPARATOR ||
-      (Encoding.default_internal && Encoding.default_internal != Encoding.default_external)
+    if File::ALT_SEPARATOR ||
+        (Encoding.default_internal && Encoding.default_internal != Encoding.default_external)
+      skip("Text reads can change source bytes")
+    end
 
     clear_digest_cache
     path = CacheableComponent.identifier
@@ -558,22 +573,29 @@ class CacheableTest < ViewComponent::TestCase
     read = File.method(:read)
     binread = File.method(:binread)
 
-    File.stub(:read, lambda { |filename, *args|
-      reads += 1 if filename == path
-      read.call(filename, *args)
-    }) do
-      File.stub(:binread, lambda { |filename, *args|
+    File.stub(
+      :read,
+      lambda { |filename, *args|
         reads += 1 if filename == path
-        binread.call(filename, *args)
-      }) do
+        read.call(filename, *args)
+      }
+    ) do
+      File.stub(
+        :binread,
+        lambda { |filename, *args|
+          reads += 1 if filename == path
+          binread.call(filename, *args)
+        }
+      ) do
         CacheableComponent.cache_digest
-        assert_equal 1, reads
+        assert_equal(1, reads)
 
         clear_digest_cache
         CacheableComponent.cache_digest
-        assert_equal 2, reads
+        assert_equal(2, reads)
       end
     end
+
   ensure
     clear_digest_cache
   end
@@ -583,8 +605,8 @@ class CacheableTest < ViewComponent::TestCase
     expected = ActiveSupport::Digest.hexdigest(File.binread(path))
 
     Encoding.stub(:default_internal, Encoding::UTF_16LE) do
-      File.stub(:read, ->(*) { flunk "read transcoded source" }) do
-        assert_equal expected, ViewComponent::CacheDigest::Resolver.instance.send(:file_digest, path)
+      File.stub(:read, -> (*) { flunk("read transcoded source") }) do
+        assert_equal(expected, ViewComponent::CacheDigest::Resolver.instance.send(:file_digest, path))
       end
     end
   end
@@ -596,7 +618,7 @@ class CacheableTest < ViewComponent::TestCase
       expected = ActiveSupport::Digest.hexdigest(File.binread(path))
 
       ViewComponent::CompileCache.with_sidecar_files_cache do
-        assert_equal expected, ViewComponent::CacheDigest::Resolver.instance.send(:file_digest, path)
+        assert_equal(expected, ViewComponent::CacheDigest::Resolver.instance.send(:file_digest, path))
       end
     end
   end
@@ -618,18 +640,20 @@ class CacheableTest < ViewComponent::TestCase
         ViewComponent::CacheDigest.registry.delete("cacheable_component")
         ViewComponent::CacheDigest.register(CacheableComponent)
       end
+
       source_for.call(component)
     end
 
     resolver.stub(:source_for, expire) do
-      assert_equal expected, CacheableDiamondComponent.cache_digest
+      assert_equal(expected, CacheableDiamondComponent.cache_digest)
     end
+
   ensure
     clear_digest_cache
   end
 
   def test_modules_with_temporary_names_are_not_digested
-    skip "Module#set_temporary_name requires Ruby 3.3+" unless Module.method_defined?(:set_temporary_name)
+    skip("Module#set_temporary_name requires Ruby 3.3+") unless Module.method_defined?(:set_temporary_name)
 
     component = CacheableHelperComponent.dup
     resolver = ViewComponent::CacheDigest::Resolver.instance
@@ -639,7 +663,7 @@ class CacheableTest < ViewComponent::TestCase
 
     ["ViewComponent::Properties(Extension)", "MissingNamespace::Properties(Extension)"].each do |name|
       mod.set_temporary_name(name)
-      assert_equal source, resolver.source_for(component)
+      assert_equal(source, resolver.source_for(component))
     end
   end
 
@@ -648,8 +672,8 @@ class CacheableTest < ViewComponent::TestCase
   def test_modules_view_component_includes_are_not_digested
     source = ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableComponent)
 
-    assert_includes source, "app/components/cacheable_component.rb"
-    refute_includes source, ViewComponent::CacheDigest::Resolver::VIEW_COMPONENT_LIB
+    assert_includes(source, "app/components/cacheable_component.rb")
+    refute_includes(source, ViewComponent::CacheDigest::Resolver::VIEW_COMPONENT_LIB)
   end
 
   # A component names itself and its superclass in its own source, but both
@@ -657,8 +681,8 @@ class CacheableTest < ViewComponent::TestCase
   def test_a_component_does_not_depend_on_itself_or_its_superclasses
     source = ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableSubclassComponent)
 
-    refute_includes source, "Template Dependency: view_component/cache_digest/cacheable_component"
-    refute_includes source, "Template Dependency: view_component/cache_digest/cacheable_subclass_component"
+    refute_includes(source, "Template Dependency: view_component/cache_digest/cacheable_component")
+    refute_includes(source, "Template Dependency: view_component/cache_digest/cacheable_subclass_component")
   end
 
   def test_components_referenced_outside_render_calls_are_found_in_ruby_source
@@ -734,7 +758,9 @@ class CacheableTest < ViewComponent::TestCase
     RUBY
 
     assert_empty(
-      ViewComponent::CacheDigest::Resolver.instance.send(:ruby_dependencies, source, "view_component/cache_digest/post_component")
+      ViewComponent::CacheDigest::Resolver
+        .instance
+        .send(:ruby_dependencies, source, "view_component/cache_digest/post_component")
     )
   end
 
@@ -742,7 +768,9 @@ class CacheableTest < ViewComponent::TestCase
     assert_equal(
       ["view_component/cache_digest/bare_name"],
       ViewComponent::CacheDigest::Resolver.instance.send(
-        :ruby_dependencies, 'render "bare_name"', "view_component/cache_digest/post_component"
+        :ruby_dependencies,
+        "render \"bare_name\"",
+        "view_component/cache_digest/post_component"
       )
     )
   end
@@ -751,19 +779,19 @@ class CacheableTest < ViewComponent::TestCase
     resolver = ViewComponent::CacheDigest::Resolver.instance
     virtual_path = "view_component/cache_digest/post_component"
 
-    assert_empty resolver.send(:ruby_dependencies, "render UI.button", virtual_path)
+    assert_empty(resolver.send(:ruby_dependencies, "render UI.button", virtual_path))
 
     {
       erb: "<%= render UI.button %>",
       haml: "= render UI.button",
       slim: "= render UI.button"
     }.each do |extension, source|
-      assert_empty resolver.send(:template_dependencies, CacheableComponent, source, extension, virtual_path)
+      assert_empty(resolver.send(:template_dependencies, CacheableComponent, source, extension, virtual_path))
     end
   end
 
   def test_partial_paths_are_not_extracted_from_sources_without_render
-    assert_equal [[], []], ViewComponent::CacheDigest.renders_in("def call; end", "a/b")
+    assert_equal([[], []], ViewComponent::CacheDigest.renders_in("def call; end", "a/b"))
   end
 
   # Action View has shipped the parser as a class (7.1, main) and as a module
@@ -772,52 +800,52 @@ class CacheableTest < ViewComponent::TestCase
   def test_render_parser_supports_both_action_view_shapes
     parser_class = Class.new
 
-    assert_equal parser_class, ViewComponent::CacheDigest.resolve_render_parser(parser_class)
+    assert_equal(parser_class, ViewComponent::CacheDigest.resolve_render_parser(parser_class))
 
     default = Class.new
     parser_module = Module.new
     parser_module.const_set(:Default, default)
 
-    assert_equal default, ViewComponent::CacheDigest.resolve_render_parser(parser_module)
+    assert_equal(default, ViewComponent::CacheDigest.resolve_render_parser(parser_module))
   end
 
   def test_render_parser_is_resolved_for_the_running_action_view
-    assert_respond_to ViewComponent::CacheDigest::RENDER_PARSER, :new
+    assert_respond_to(ViewComponent::CacheDigest::RENDER_PARSER, :new)
   end
 
   def test_cache_digest_is_unaffected_by_unrelated_changes
     clear_digest_cache
     before = CacheableComponent.cache_digest
 
-    modify_file "app/components/erb_component.html.erb", "<div>unrelated</div>\n" do
+    modify_file("app/components/erb_component.html.erb", "<div>unrelated</div>\n") do
       clear_digest_cache
 
-      assert_equal before, CacheableComponent.cache_digest
+      assert_equal(before, CacheableComponent.cache_digest)
     end
   end
 
   def test_digests_of_different_components_differ
-    refute_equal CacheableComponent.cache_digest, CacheableParentComponent.cache_digest
+    refute_equal(CacheableComponent.cache_digest, CacheableParentComponent.cache_digest)
   end
 
   def test_cache_key_includes_cache_on_values
     a = CacheableComponent.new(title: "a").cache_key
     b = CacheableComponent.new(title: "b").cache_key
 
-    refute_equal a, b
+    refute_equal(a, b)
   end
 
   def test_cache_key_includes_the_digest
     key = CacheableComponent.new(title: "a").cache_key
 
-    assert_includes key, CacheableComponent.cache_digest
+    assert_includes(key, CacheableComponent.cache_digest)
   end
 
   # A `cache` block in a component template is digested from the component's
   # own path, which resolves to no template: component templates aren't in the
   # view paths. Without a digest of its own the fragment never invalidates.
   def test_a_cache_block_in_a_component_template_is_digested
-    refute_predicate CacheBlockComponent, :__vc_caches_output?
+    refute_predicate(CacheBlockComponent, :__vc_caches_output?)
 
     with_caching do
       key = capture_fragment_key { render_inline(CacheBlockComponent.new) }
@@ -862,14 +890,14 @@ class CacheableTest < ViewComponent::TestCase
 
   def test_undefined_cache_on_method_raises
     component = Class.new(CacheableComponent) do
-      cache_on :nonexistent
+      cache_on(:nonexistent)
     end
 
     error = assert_raises(ViewComponent::UndefinedCacheKeyMethodError) do
       component.new(title: "a").cache_key
     end
 
-    assert_includes error.message, "nonexistent"
+    assert_includes(error.message, "nonexistent")
   end
 
   def test_renders_normally_when_caching_is_disabled
@@ -881,7 +909,7 @@ class CacheableTest < ViewComponent::TestCase
   def test_nothing_is_written_to_the_cache_when_caching_is_disabled
     render_inline(CacheableComponent.new(title: "hello"))
 
-    assert_nil Rails.cache.read(CacheableComponent.new(title: "hello").cache_key(vc_test_controller.view_context))
+    assert_nil(Rails.cache.read(CacheableComponent.new(title: "hello").cache_key(vc_test_controller.view_context)))
   end
 
   def test_output_is_served_from_the_cache_on_a_second_render
@@ -891,7 +919,7 @@ class CacheableTest < ViewComponent::TestCase
 
       # Change the template underneath a warm cache. The digest is memoized, so
       # a second render of the same key must return the cached markup.
-      modify_file "app/components/cacheable_component.html.erb", "<div class=\"cacheable\">ignored</div>\n" do
+      modify_file("app/components/cacheable_component.html.erb", "<div class=\"cacheable\">ignored</div>\n") do
         render_inline(CacheableComponent.new(title: "first"))
 
         assert_selector(".cacheable", text: "first")
@@ -907,7 +935,7 @@ class CacheableTest < ViewComponent::TestCase
       2.times do
         CacheableComponent.new(title: "same").render_in(context)
 
-        assert_equal "pages/show", context.instance_variable_get(:@virtual_path)
+        assert_equal("pages/show", context.instance_variable_get(:@virtual_path))
       end
     end
   end
@@ -920,7 +948,7 @@ class CacheableTest < ViewComponent::TestCase
       CacheableComponent.new(title: "same").render_in(context) { "content" }
     end
 
-    assert_equal "pages/show", context.instance_variable_get(:@virtual_path)
+    assert_equal("pages/show", context.instance_variable_get(:@virtual_path))
   end
 
   def test_different_cache_on_values_produce_different_output
@@ -937,12 +965,12 @@ class CacheableTest < ViewComponent::TestCase
     with_caching do
       with_variant(:unknown, :phone, :tablet) do
         render_inline(CacheableVariantsComponent.new)
-        assert_text "Phone"
+        assert_text("Phone")
       end
 
       with_variant(:unknown, :tablet, :phone) do
         render_inline(CacheableVariantsComponent.new)
-        assert_text "Tablet"
+        assert_text("Tablet")
       end
     end
   end
@@ -954,7 +982,7 @@ class CacheableTest < ViewComponent::TestCase
 
       render_inline(CacheableComponent.new(title: "<b>bold</b>"))
 
-      assert_equal first, page.native.to_html
+      assert_equal(first, page.native.to_html)
       assert_no_selector("b")
     end
   end
@@ -964,7 +992,10 @@ class CacheableTest < ViewComponent::TestCase
       render_inline(CacheableParentComponent.new)
       assert_selector(".cacheable-child", text: "child")
 
-      modify_file "app/components/cacheable_child_component.html.erb", "<span class=\"cacheable-child\">changed</span>\n" do
+      modify_file(
+        "app/components/cacheable_child_component.html.erb",
+        "<span class=\"cacheable-child\">changed</span>\n"
+      ) do
         with_new_cache do
           render_inline(CacheableParentComponent.new)
 
@@ -972,6 +1003,7 @@ class CacheableTest < ViewComponent::TestCase
         end
       end
     end
+
   ensure
     recompile(CacheableChildComponent)
   end
@@ -981,7 +1013,7 @@ class CacheableTest < ViewComponent::TestCase
       render_inline(CacheableComponent.new(title: "a")) { "content" }
     end
 
-    assert_includes error.message, "CacheableComponent"
+    assert_includes(error.message, "CacheableComponent")
   end
 
   def test_passing_with_content_to_a_cached_component_raises
@@ -995,7 +1027,7 @@ class CacheableTest < ViewComponent::TestCase
       render_inline(CacheableSlotComponent.new(title: "a").tap { |c| c.with_header { "set" } })
     end
 
-    assert_includes error.message, "CacheableSlotComponent"
+    assert_includes(error.message, "CacheableSlotComponent")
   end
 
   # A slot the component fills in for itself isn't caller-provided, so it's
@@ -1011,8 +1043,10 @@ class CacheableTest < ViewComponent::TestCase
     with_caching do
       render_inline(CacheableSlotComponent.new(title: "cached"))
 
-      refute_nil Rails.cache.read(
-        CacheableSlotComponent.new(title: "cached").cache_key(vc_test_controller.view_context)
+      refute_nil(
+        Rails.cache.read(
+          CacheableSlotComponent.new(title: "cached").cache_key(vc_test_controller.view_context)
+        )
       )
     end
   end
@@ -1020,13 +1054,13 @@ class CacheableTest < ViewComponent::TestCase
   def test_reading_a_default_slot_does_not_make_it_caller_supplied
     CacheableSlotComponent.__vc_compile(raise_errors: true)
     component = CacheableSlotComponent.new(title: "cached")
-    assert_same component.header, component.header
+    assert_same(component.header, component.header)
 
     with_caching do
       render_inline(component)
 
       assert_selector(".header", text: "default header")
-      refute_nil Rails.cache.read(component.cache_key(vc_test_controller.view_context))
+      refute_nil(Rails.cache.read(component.cache_key(vc_test_controller.view_context)))
     end
   end
 
@@ -1051,23 +1085,23 @@ class CacheableTest < ViewComponent::TestCase
 
     Class.new(CacheableComponent)
 
-    assert_equal before, ViewComponent::CacheDigest.registry
+    assert_equal(before, ViewComponent::CacheDigest.registry)
   end
 
   def test_virtual_path_for_returns_nil_without_a_virtual_path
-    assert_nil ViewComponent::CacheDigest.virtual_path_for(Class.new(CacheableComponent))
+    assert_nil(ViewComponent::CacheDigest.virtual_path_for(Class.new(CacheableComponent)))
   end
 
   def test_component_for_ignores_paths_outside_the_prefix
-    assert_nil ViewComponent::CacheDigest.component_for("integration_examples/cached_component")
+    assert_nil(ViewComponent::CacheDigest.component_for("integration_examples/cached_component"))
   end
 
   def test_component_for_returns_nil_for_unregistered_paths
-    assert_nil ViewComponent::CacheDigest.component_for("view_component/cache_digest/nope")
+    assert_nil(ViewComponent::CacheDigest.component_for("view_component/cache_digest/nope"))
   end
 
   def test_dependencies_are_not_scanned_for_sources_without_render
-    assert_empty component_dependencies_in(build_template("no calls here"))
+    assert_empty(component_dependencies_in(build_template("no calls here")))
   end
 
   def test_dependencies_are_found_for_component_renders
@@ -1085,8 +1119,8 @@ class CacheableTest < ViewComponent::TestCase
       ViewComponent::CacheDigest.compiled_source(template)
     end
 
-    assert_equal "precompiled", compiled
-    refute_equal "precompiled", ViewComponent::CacheDigest.compiled_source(template)
+    assert_equal("precompiled", compiled)
+    refute_equal("precompiled", ViewComponent::CacheDigest.compiled_source(template))
   end
 
   def test_dependencies_are_found_for_components_that_did_not_opt_in
@@ -1106,19 +1140,23 @@ class CacheableTest < ViewComponent::TestCase
         ["view_component/cache_digest/http_untracked_component", "view_component/cache_digest/custom/untracked_child"],
         dependencies
       )
-      assert_equal "HTTPUntrackedComponent", ViewComponent::CacheDigest.registry["http_untracked_component"]
-      assert_equal "UntrackedChildComponent", ViewComponent::CacheDigest.registry["custom/untracked_child"]
-      assert_equal HTTPUntrackedComponent,
+      assert_equal("HTTPUntrackedComponent", ViewComponent::CacheDigest.registry["http_untracked_component"])
+      assert_equal("UntrackedChildComponent", ViewComponent::CacheDigest.registry["custom/untracked_child"])
+      assert_equal(
+        HTTPUntrackedComponent,
         ViewComponent::CacheDigest.component_for("view_component/cache_digest/http_untracked_component")
-      assert_equal UntrackedChildComponent,
+      )
+      assert_equal(
+        UntrackedChildComponent,
         ViewComponent::CacheDigest.component_for("view_component/cache_digest/custom/untracked_child")
-      refute_predicate HTTPUntrackedComponent, :__vc_caches_output?
-      refute_predicate UntrackedChildComponent, :__vc_caches_output?
+      )
+      refute_predicate(HTTPUntrackedComponent, :__vc_caches_output?)
+      refute_predicate(UntrackedChildComponent, :__vc_caches_output?)
     end
   end
 
   def test_dependencies_ignore_constants_that_are_not_components
-    assert_empty component_dependencies_in(build_template("<%= render IntegrationExamplesController %>"))
+    assert_empty(component_dependencies_in(build_template("<%= render IntegrationExamplesController %>")))
   end
 
   def test_dependency_discovery_works_without_any_registered_components
@@ -1126,15 +1164,15 @@ class CacheableTest < ViewComponent::TestCase
       source = "<%# Template Dependency: UntrackedChildComponent %><%= render HTTPUntrackedComponent.new %>"
       dependencies = ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), [])
 
-      assert_includes dependencies, "view_component/cache_digest/http_untracked_component"
-      assert_includes dependencies, "view_component/cache_digest/custom/untracked_child"
-      refute_predicate HTTPUntrackedComponent, :__vc_caches_output?
-      refute_predicate UntrackedChildComponent, :__vc_caches_output?
+      assert_includes(dependencies, "view_component/cache_digest/http_untracked_component")
+      assert_includes(dependencies, "view_component/cache_digest/custom/untracked_child")
+      refute_predicate(HTTPUntrackedComponent, :__vc_caches_output?)
+      refute_predicate(UntrackedChildComponent, :__vc_caches_output?)
     end
   end
 
   def test_templates_without_renders_are_not_compiled
-    ViewComponent::CacheDigest.stub(:compiled_source, ->(*) { flunk "compiled the template" }) do
+    ViewComponent::CacheDigest.stub(:compiled_source, -> (*) { flunk("compiled the template") }) do
       assert_empty(
         ActionView::DependencyTracker.find_dependencies("test/template", build_template("no calls here"), [])
       )
@@ -1150,14 +1188,23 @@ class CacheableTest < ViewComponent::TestCase
       "<span>Hello</span><%= @message %>"
     ]
 
-    ViewComponent::CacheDigest.stub(:compiled_source, ->(*) { flunk "compiled static markup" }) do
+    ViewComponent::CacheDigest.stub(:compiled_source, -> (*) { flunk("compiled static markup") }) do
       sources.each do |source|
         template = build_template(source)
-        rails_dependencies = ActionView::DependencyTracker.method(:find_dependencies).super_method.call("test/template", template, [])
+        rails_dependencies = ActionView::DependencyTracker
+          .method(:find_dependencies)
+          .super_method
+          .call("test/template", template, [])
 
-        assert_equal rails_dependencies, ActionView::DependencyTracker.find_dependencies("test/template", template, [])
-        assert_empty ViewComponent::CacheDigest::Resolver.instance.send(
-          :template_dependencies, CacheableComponent, source, :erb, "test/template"
+        assert_equal(rails_dependencies, ActionView::DependencyTracker.find_dependencies("test/template", template, []))
+        assert_empty(
+          ViewComponent::CacheDigest::Resolver.instance.send(
+            :template_dependencies,
+            CacheableComponent,
+            source,
+            :erb,
+            "test/template"
+          )
         )
       end
     end
@@ -1166,13 +1213,19 @@ class CacheableTest < ViewComponent::TestCase
   def test_literal_template_handlers_are_not_compiled_for_dependencies
     source = "<%= helpers.embed(ErbComponent.new) %>"
 
-    ViewComponent::CacheDigest.stub(:compiled_source, ->(*) { flunk "compiled a literal template" }) do
+    ViewComponent::CacheDigest.stub(:compiled_source, -> (*) { flunk("compiled a literal template") }) do
       %i[raw html].each do |extension|
         template = build_template(source, handler: ActionView::Template.handler_for_extension(extension))
 
-        assert_empty ActionView::DependencyTracker.find_dependencies("test/template", template, [])
-        assert_empty ViewComponent::CacheDigest::Resolver.instance.send(
-          :template_dependencies, CacheableComponent, source, extension, "test/template"
+        assert_empty(ActionView::DependencyTracker.find_dependencies("test/template", template, []))
+        assert_empty(
+          ViewComponent::CacheDigest::Resolver.instance.send(
+            :template_dependencies,
+            CacheableComponent,
+            source,
+            extension,
+            "test/template"
+          )
         )
       end
     end
@@ -1183,16 +1236,16 @@ class CacheableTest < ViewComponent::TestCase
     handler = ActionView::Template.handler_for_extension(:erb)
 
     Timeout.timeout(2) do
-      refute ViewComponent::CacheDigest.template_dependencies?(source, handler)
+      refute(ViewComponent::CacheDigest.template_dependencies?(source, handler))
     end
   end
 
   def test_static_templates_keep_explicit_component_dependencies
     source = "<%# Template Dependency: ErbComponent %><span>Hello</span>"
-    ViewComponent::CacheDigest.stub(:compiled_source, ->(*) { flunk "compiled a dependency comment" }) do
+    ViewComponent::CacheDigest.stub(:compiled_source, -> (*) { flunk("compiled a dependency comment") }) do
       dependencies = ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), [])
 
-      assert_includes dependencies, "view_component/cache_digest/erb_component"
+      assert_includes(dependencies, "view_component/cache_digest/erb_component")
     end
   end
 
@@ -1206,10 +1259,17 @@ class CacheableTest < ViewComponent::TestCase
       template = build_template(source, handler: ActionView::Template.handler_for_extension(extension))
       dependencies = ActionView::DependencyTracker.find_dependencies("test/template", template, [])
 
-      assert_includes dependencies, "view_component/cache_digest/erb_component"
-      assert_includes ViewComponent::CacheDigest::Resolver.instance.send(
-        :template_dependencies, CacheableComponent, source, extension, "test/template"
-      ), "view_component/cache_digest/erb_component"
+      assert_includes(dependencies, "view_component/cache_digest/erb_component")
+      assert_includes(
+        ViewComponent::CacheDigest::Resolver.instance.send(
+          :template_dependencies,
+          CacheableComponent,
+          source,
+          extension,
+          "test/template"
+        ),
+        "view_component/cache_digest/erb_component"
+      )
     end
   end
 
@@ -1218,10 +1278,10 @@ class CacheableTest < ViewComponent::TestCase
     source = ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableParentComponent)
     template = build_template(source, virtual_path: virtual_path)
 
-    ViewComponent::CacheDigest.stub(:compiled_source, ->(*) { flunk "recompiled the synthetic template" }) do
+    ViewComponent::CacheDigest.stub(:compiled_source, -> (*) { flunk("recompiled the synthetic template") }) do
       dependencies = ActionView::DependencyTracker.find_dependencies(virtual_path, template, [])
 
-      assert_includes dependencies, "view_component/cache_digest/cacheable_child_component"
+      assert_includes(dependencies, "view_component/cache_digest/cacheable_child_component")
     end
   end
 
@@ -1238,19 +1298,23 @@ class CacheableTest < ViewComponent::TestCase
     each_render_tracker do
       sources.each do |source|
         dependencies = ActionView::DependencyTracker.find_dependencies(
-          "test/template", build_template("<%= #{source} %>"), []
+          "test/template",
+          build_template("<%= #{source} %>"),
+          []
         )
 
-        assert_empty dependencies, source
-        assert_equal [[], []], ViewComponent::CacheDigest.renders_in(source, "test/template", view_paths: [])
+        assert_empty(dependencies, source)
+        assert_equal([[], []], ViewComponent::CacheDigest.renders_in(source, "test/template", view_paths: []))
       end
     end
   end
 
   def test_existing_dynamic_partial_dependencies_are_kept
-    view_paths = ActionView::PathSet.new([
-      ActionView::FixtureResolver.new("buttons/_button.html.erb" => "Button")
-    ])
+    view_paths = ActionView::PathSet.new(
+      [
+        ActionView::FixtureResolver.new("buttons/_button.html.erb" => "Button")
+      ]
+    )
     source = "render @button"
 
     each_render_tracker do
@@ -1279,13 +1343,19 @@ class CacheableTest < ViewComponent::TestCase
     each_render_tracker do
       sources.each do |source|
         dependencies = ActionView::DependencyTracker.find_dependencies(
-          "test/template", build_template("<%= #{source} %>"), []
+          "test/template",
+          build_template("<%= #{source} %>"),
+          []
         )
 
         # Older ERB trackers leave interpolation markers, which the digestor skips.
-        assert_empty dependencies.reject { |path| path.include?("#") }, source
+        assert_empty(dependencies.reject { |path| path.include?("#") }, source)
         [nil, []].each do |view_paths|
-          assert_equal [[], []], ViewComponent::CacheDigest.renders_in(source, "test/template", view_paths: view_paths), source
+          assert_equal(
+            [[], []],
+            ViewComponent::CacheDigest.renders_in(source, "test/template", view_paths: view_paths),
+            source
+          )
         end
       end
     end
@@ -1309,7 +1379,9 @@ class CacheableTest < ViewComponent::TestCase
       )
 
       ActionView::Digestor.digest(
-        name: "test/template", format: :html, finder: ActionView::LookupContext.new([resolver])
+        name: "test/template",
+        format: :html,
+        finder: ActionView::LookupContext.new([resolver])
       )
     end
 
@@ -1333,39 +1405,47 @@ class CacheableTest < ViewComponent::TestCase
 
   def test_literal_wildcard_dependencies_are_kept_alongside_dynamic_renders
     source = "<%= render UI.button %><%= render \"buttons/\#{@kind}\" %>"
-    view_paths = ActionView::PathSet.new([
-      ActionView::FixtureResolver.new("buttons/_button.html.erb" => "Button")
-    ])
+    view_paths = ActionView::PathSet.new(
+      [
+        ActionView::FixtureResolver.new("buttons/_button.html.erb" => "Button")
+      ]
+    )
 
     each_render_tracker do
-      dependencies = ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), view_paths)
+      dependencies = ActionView::DependencyTracker.find_dependencies(
+        "test/template",
+        build_template(source),
+        view_paths
+      )
       assert_equal(
         ["buttons/button"],
         dependencies.map { |path| path.gsub(%r{/_}, "/") }.uniq
       )
-      assert_empty ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), [])
+      assert_empty(ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), []))
     end
   end
 
   def test_missing_literal_dependencies_are_kept_alongside_dynamic_renders
     sources = [
-      '<%= render UI.button %><%= render "buttons/button" %>',
-      '<%= render UI.button %><%= render("buttons/_button") %>',
-      '<%= render UI.button %><%= render(("buttons/button")) %>',
-      '<%= render partial: UI.button, layout: "buttons/button" %>',
-      '<%= render partial: UI.button, spacer_template: "buttons/button" %>'
+      "<%= render UI.button %><%= render \"buttons/button\" %>",
+      "<%= render UI.button %><%= render(\"buttons/_button\") %>",
+      "<%= render UI.button %><%= render((\"buttons/button\")) %>",
+      "<%= render partial: UI.button, layout: \"buttons/button\" %>",
+      "<%= render partial: UI.button, spacer_template: \"buttons/button\" %>"
     ]
 
     each_render_tracker do
       sources.each do |source|
         dependencies = ActionView::DependencyTracker.find_dependencies("test/template", build_template(source), [])
 
-        assert_includes dependencies.map { |path| path.gsub(%r{/_}, "/") }, "buttons/button", source
+        assert_includes(dependencies.map { |path| path.gsub(%r{/_}, "/") }, "buttons/button", source)
         components, partials = ViewComponent::CacheDigest.renders_in(
-          ViewComponent::CacheDigest.compiled_source(build_template(source)), "test/template", view_paths: []
+          ViewComponent::CacheDigest.compiled_source(build_template(source)),
+          "test/template",
+          view_paths: []
         )
-        assert_empty components
-        assert_equal ["buttons/button"], partials.map { |path| path.gsub(%r{/_}, "/") }
+        assert_empty(components)
+        assert_equal(["buttons/button"], partials.map { |path| path.gsub(%r{/_}, "/") })
       end
     end
   end
@@ -1443,14 +1523,17 @@ class CacheableTest < ViewComponent::TestCase
 
     each_render_tracker do
       clear_digest_cache
-      ActionView::Base.logger.stub(:error, ->(message) { flunk message }) do
-        refute_empty ActionView::Digestor.digest(
-          name: "test/_template",
-          format: :html,
-          finder: ActionView::LookupContext.new([resolver])
+      ActionView::Base.logger.stub(:error, -> (message) { flunk(message) }) do
+        refute_empty(
+          ActionView::Digestor.digest(
+            name: "test/_template",
+            format: :html,
+            finder: ActionView::LookupContext.new([resolver])
+          )
         )
       end
     end
+
   ensure
     clear_digest_cache
   end
@@ -1474,10 +1557,10 @@ class CacheableTest < ViewComponent::TestCase
 
   def test_unopted_component_digest_is_computable_without_registration
     with_registry({}) do
-      refute_predicate UntrackedChildComponent, :__vc_caches_output?
+      refute_predicate(UntrackedChildComponent, :__vc_caches_output?)
 
-      refute_empty UntrackedChildComponent.cache_digest
-      assert_equal "UntrackedChildComponent", ViewComponent::CacheDigest.registry["custom/untracked_child"]
+      refute_empty(UntrackedChildComponent.cache_digest)
+      assert_equal("UntrackedChildComponent", ViewComponent::CacheDigest.registry["custom/untracked_child"])
     end
   end
 
@@ -1489,18 +1572,21 @@ class CacheableTest < ViewComponent::TestCase
 
     ViewComponent::CacheDigest.precompute!(components)
 
-    assert_equal ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableChildComponent),
+    assert_equal(
+      ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableChildComponent),
       CacheableChildComponent.__vc_cache_digest_source
-    assert_predicate CacheableChildComponent.__vc_cache_digest_source, :frozen?
+    )
+    assert_predicate(CacheableChildComponent.__vc_cache_digest_source, :frozen?)
 
     finder = ActionView::LookupContext.new(ActionController::Base.view_paths, formats: [:html])
-    assert_equal expected, finder.digest_cache["view_component/cache_digest/cacheable_parent_component.html"]
+    assert_equal(expected, finder.digest_cache["view_component/cache_digest/cacheable_parent_component.html"])
 
     # Rebuilding the tree uses the stored sources rather than the files on disk.
     clear_digest_cache
-    File.stub(:read, ->(*) { flunk "read a source file" }) do
-      assert_equal expected, CacheableParentComponent.cache_digest
+    File.stub(:read, -> (*) { flunk("read a source file") }) do
+      assert_equal(expected, CacheableParentComponent.cache_digest)
     end
+
   ensure
     components.each { |component| component.__vc_cache_digest_source = nil }
     clear_digest_cache
@@ -1509,9 +1595,9 @@ class CacheableTest < ViewComponent::TestCase
   def test_resolver_is_identified_by_class
     resolver = ViewComponent::CacheDigest::Resolver.instance
 
-    assert_equal "ViewComponent::CacheDigest::Resolver", resolver.to_s
-    assert_equal "ViewComponent::CacheDigest::Resolver", resolver.to_path
-    assert_equal resolver, ViewComponent::CacheDigest::Resolver.new
+    assert_equal("ViewComponent::CacheDigest::Resolver", resolver.to_s)
+    assert_equal("ViewComponent::CacheDigest::Resolver", resolver.to_path)
+    assert_equal(resolver, ViewComponent::CacheDigest::Resolver.new)
   end
 
   def test_install_is_idempotent
@@ -1526,7 +1612,7 @@ class CacheableTest < ViewComponent::TestCase
   def test_install_leaves_view_paths_alone
     ViewComponent::CacheDigest.install!
 
-    assert ActionController::Base.view_paths.all? { |path| path.is_a?(ActionView::FileSystemResolver) }
+    assert(ActionController::Base.view_paths.all? { |path| path.is_a?(ActionView::FileSystemResolver) })
   end
 
   private
@@ -1582,6 +1668,7 @@ class CacheableTest < ViewComponent::TestCase
       ActionView::DependencyTracker.register_tracker(:erb, tracker)
       yield
     end
+
   ensure
     ActionView::DependencyTracker.instance_variable_set(:@trackers, trackers)
   end

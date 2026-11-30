@@ -25,7 +25,7 @@ class DeeplyNestedTranslationTest < ViewComponent::TestCase
   def test_translation_in_3_level_nested_blocks
     result = render_inline(ActionMenuPanelWrapperComponent.new)
 
-    assert_includes result.to_html, "Menu Action from Partial"
+    assert_includes(result.to_html, "Menu Action from Partial")
   end
 
   # Tests a nested lambda-backed slot, where the translation is defined in a partial
@@ -42,7 +42,7 @@ class DeeplyNestedTranslationTest < ViewComponent::TestCase
   def test_translation_in_nested_lambda_backed_slot
     result = render_inline(LambdaSlotTranslationWrapperComponent.new)
 
-    assert_includes result.to_html, "Lambda Action from Partial"
+    assert_includes(result.to_html, "Lambda Action from Partial")
   end
 
   # Tests 5 levels of nesting to prove the fix works for arbitrary depth
@@ -63,6 +63,6 @@ class DeeplyNestedTranslationTest < ViewComponent::TestCase
   def test_translation_in_5_level_nested_blocks
     result = render_inline(DeepNavigationWrapperComponent.new)
 
-    assert_includes result.to_html, "Deep Action from Partial (5 levels!)"
+    assert_includes(result.to_html, "Deep Action from Partial (5 levels!)")
   end
 end

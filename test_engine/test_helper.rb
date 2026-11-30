@@ -7,7 +7,8 @@ require "bundler/setup"
 require "minitest/autorun"
 require "rails"
 require "rails/generators"
-$LOAD_PATH.unshift "./test/test_engine/lib"
+
+$LOAD_PATH.unshift("./test/test_engine/lib")
 require "test_engine"
 require "view_component"
 

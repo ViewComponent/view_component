@@ -18,7 +18,8 @@ module ViewComponent
       def assert_component_rendered
         assert_selector("body")
       end
-    rescue LoadError # We don't have a test case for running an application without capybara installed.
+      # We don't have a test case for running an application without capybara installed.
+    rescue LoadError
     end
 
     # Returns the result of a render_inline call.
@@ -244,8 +245,10 @@ module ViewComponent
       vc_test_request.instance_variable_set(:@port, nil)
       vc_test_request.path_info = path
       vc_test_request.path_parameters = Rails.application.routes.recognize_path_with_request(vc_test_request, path, {})
-      vc_test_request.set_header("action_dispatch.request.query_parameters",
-        Rack::Utils.parse_nested_query(query).with_indifferent_access)
+      vc_test_request.set_header(
+        "action_dispatch.request.query_parameters",
+        Rack::Utils.parse_nested_query(query).with_indifferent_access
+      )
       vc_test_request.set_header(Rack::QUERY_STRING, query)
       old_controller.params = nil if old_controller
       old_controller&.instance_variable_set(:@_url_options, nil)
@@ -311,12 +314,11 @@ module ViewComponent
     def vc_test_request
       require "action_controller/test_case"
 
-      @vc_test_request ||=
-        begin
-          out = ActionDispatch::TestRequest.create
-          out.session = ActionController::TestSession.new
-          out
-        end
+      @vc_test_request ||= begin
+        out = ActionDispatch::TestRequest.create
+        out.session = ActionController::TestSession.new
+        out
+      end
     end
 
     # Note: We prefix private methods here to prevent collisions in consumer's tests.
@@ -334,6 +336,7 @@ module ViewComponent
       else
         self.class.name.gsub("Test", "Preview")
       end
+
       result = result.constantize
     rescue NameError
       raise NameError, "`render_preview` expected to find #{result}, but it does not exist."

@@ -21,7 +21,7 @@ class Performance::InlineComponent < ViewComponent::Base
     safe_join(
       [
         content,
-        50.times.map { render NestedComponent.new(name: @name) }
+        50.times.map { render(NestedComponent.new(name: @name)) }
       ],
       "\n\n"
     )

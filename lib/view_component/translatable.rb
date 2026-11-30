@@ -15,7 +15,7 @@ module ViewComponent
     private_constant :TRANSLATION_EXTENSIONS
 
     # Like Rails' translation helper, use a sentinel that survives cache serialization.
-    MISSING_TRANSLATION = -(2**61)
+    MISSING_TRANSLATION = -(2 ** 61)
     private_constant :MISSING_TRANSLATION
 
     def self.symbolic_defaults?(options)
@@ -36,6 +36,7 @@ module ViewComponent
         else
           translator.translate(key, **options, default: [default, MISSING_TRANSLATION])
         end
+
         return translated unless translated == MISSING_TRANSLATION
       end
 
@@ -72,7 +73,7 @@ module ViewComponent
       end
 
       def __vc_i18n_key(key, scope = nil)
-        scope = scope.join(".") if scope.is_a? Array
+        scope = scope.join(".") if scope.is_a?(Array)
         key = key&.to_s unless key.is_a?(String)
         key = "#{scope}.#{key}" if scope
         key = "#{__vc_i18n_scope}#{key}" if key.start_with?(".")
@@ -118,6 +119,7 @@ module ViewComponent
         @__vc_i18n_scope.reverse_each do |part|
           data = {part => data}
         end
+
         data
       end
 
@@ -148,6 +150,7 @@ module ViewComponent
         @view_context.translate(key, locale: locale, **options)
       end
     end
+
     alias_method :t, :translate
 
     def __vc_i18n_scope

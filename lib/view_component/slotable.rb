@@ -82,19 +82,19 @@ module ViewComponent
 
           setter_method_name = :"with_#{slot_name}"
 
-          define_method setter_method_name do |*args, **kwargs, &block|
+          define_method(setter_method_name) do |*args, **kwargs, &block|
             __vc_set_slot(slot_name, nil, *args, **kwargs, &block)
           end
 
-          self::GeneratedSlotMethods.define_method slot_name do
+          self::GeneratedSlotMethods.define_method(slot_name) do
             __vc_get_slot(slot_name)
           end
 
-          self::GeneratedSlotMethods.define_method :"#{slot_name}?" do
+          self::GeneratedSlotMethods.define_method(:"#{slot_name}?") do
             __vc_get_slot(slot_name).present?
           end
 
-          define_method :"with_#{slot_name}_content" do |content|
+          define_method(:"with_#{slot_name}_content") do |content|
             send(setter_method_name) { content.to_s }
 
             self
@@ -152,17 +152,17 @@ module ViewComponent
 
           setter_method_name = :"with_#{singular_name}"
 
-          define_method setter_method_name do |*args, **kwargs, &block|
+          define_method(setter_method_name) do |*args, **kwargs, &block|
             __vc_set_slot(slot_name, nil, *args, **kwargs, &block)
           end
 
-          define_method :"with_#{singular_name}_content" do |content|
+          define_method(:"with_#{singular_name}_content") do |content|
             send(setter_method_name) { content.to_s }
 
             self
           end
 
-          define_method :"with_#{slot_name}" do |collection_args = nil, &block|
+          define_method(:"with_#{slot_name}") do |collection_args = nil, &block|
             collection_args.map do |args|
               if args.respond_to?(:to_hash)
                 __vc_set_slot(slot_name, nil, **args, &block)
@@ -172,11 +172,11 @@ module ViewComponent
             end
           end
 
-          self::GeneratedSlotMethods.define_method slot_name do
+          self::GeneratedSlotMethods.define_method(slot_name) do
             __vc_get_slot(slot_name)
           end
 
-          self::GeneratedSlotMethods.define_method :"#{slot_name}?" do
+          self::GeneratedSlotMethods.define_method(:"#{slot_name}?") do
             __vc_get_slot(slot_name).present?
           end
 
@@ -205,7 +205,7 @@ module ViewComponent
         unless child.const_defined?(:GeneratedSlotMethods, false)
           generated_slot_methods = Module.new
           child.const_set(:GeneratedSlotMethods, generated_slot_methods)
-          child.include generated_slot_methods
+          child.include(generated_slot_methods)
         end
 
         super
@@ -246,15 +246,16 @@ module ViewComponent
             poly_slot_name = nil
           end
 
-          poly_slot_name ||=
-            if collection
-              "#{ActiveSupport::Inflector.singularize(slot_name)}_#{poly_type}"
-            else
-              "#{slot_name}_#{poly_type}"
-            end
+          poly_slot_name ||= if collection
+            "#{ActiveSupport::Inflector.singularize(slot_name)}_#{poly_type}"
+          else
+            "#{slot_name}_#{poly_type}"
+          end
 
           memo[poly_type] = __vc_define_slot(
-            poly_slot_name, collection: collection, callable: poly_callable
+            poly_slot_name,
+            collection: collection,
+            callable: poly_callable
           )
 
           setter_method_name = :"with_#{poly_slot_name}"
@@ -267,7 +268,7 @@ module ViewComponent
             __vc_set_polymorphic_slot(slot_name, poly_type, *args, **kwargs, &block)
           end
 
-          define_method :"with_#{poly_slot_name}_content" do |content|
+          define_method(:"with_#{poly_slot_name}_content") do |content|
             send(setter_method_name) { content.to_s }
 
             self
@@ -294,10 +295,10 @@ module ViewComponent
           # If slot doesn't respond to `render_in`, we assume it's a proc,
           # define a method, and save a reference to it to call when setting
           method_name = :"_call_#{slot_name}"
-          define_method method_name, &callable
+          define_method(method_name, &callable)
           slot[:renderable_function] = instance_method(method_name)
         else
-          raise(InvalidSlotDefinitionError)
+          raise InvalidSlotDefinitionError
         end
 
         slot
@@ -354,7 +355,8 @@ module ViewComponent
 
     def __vc_get_slot(slot_name)
       @__vc_set_slots ||= {}
-      content unless defined?(@__vc_content_evaluated) && @__vc_content_evaluated # ensure content is loaded so slots will be defined
+      # ensure content is loaded so slots will be defined
+      content unless defined?(@__vc_content_evaluated) && @__vc_content_evaluated
 
       # If the slot is set, return it
       return @__vc_set_slots[slot_name] if @__vc_set_slots[slot_name]
@@ -396,6 +398,7 @@ module ViewComponent
               slot.__vc_dup(copy)
             end
           end
+
           copy.instance_variable_set(variable, slots)
         end
       end
@@ -426,26 +429,27 @@ module ViewComponent
       # If class
       if slot_definition[:renderable]
         slot.__vc_component_instance = slot_definition[:renderable].new(*args, **kwargs)
-      # If class name as a string
+        # If class name as a string
       elsif slot_definition[:renderable_class_name]
-        slot.__vc_component_instance =
-          self.class.const_get(slot_definition[:renderable_class_name]).new(*args, **kwargs)
-      # If passed a lambda
+        slot.__vc_component_instance = self
+          .class
+          .const_get(slot_definition[:renderable_class_name])
+          .new(*args, **kwargs)
+        # If passed a lambda
       elsif slot_definition[:renderable_function]
         # Use `bind_call(self)` to ensure lambda is executed in the context of the
         # current component. This is necessary to allow the lambda to access helper
         # methods like `content_tag` as well as parent component state.
         renderable_function = slot_definition[:renderable_function]
-        renderable_value =
-          if block
-            renderable_function.bind_call(self, *args, **kwargs) do |*rargs|
-              with_captured_virtual_path(captured_block_virtual_path) do
-                view_context.capture(*rargs, &block)
-              end
+        renderable_value = if block
+          renderable_function.bind_call(self, *args, **kwargs) do |*rargs|
+            with_captured_virtual_path(captured_block_virtual_path) do
+              view_context.capture(*rargs, &block)
             end
-          else
-            renderable_function.bind_call(self, *args, **kwargs)
           end
+        else
+          renderable_function.bind_call(self, *args, **kwargs)
+        end
 
         # Function calls can return components, so if it's a component handle it specially
         if renderable_value.respond_to?(:render_in)

@@ -21,7 +21,7 @@ class TemplateAnnotationTest < ViewComponent::TestCase
 
     error = assert_raises(ArgumentError) { render_inline(RaisingFormatsComponent.new) }
 
-    assert_equal 2, template_line_number(error, "raising_formats_component.html.erb")
+    assert_equal(2, template_line_number(error, "raising_formats_component.html.erb"))
   end
 
   def test_backtrace_line_number_for_html_template_without_annotations
@@ -32,7 +32,7 @@ class TemplateAnnotationTest < ViewComponent::TestCase
       error = assert_raises(ArgumentError) { render_inline(RaisingFormatsComponent.new) }
     end
 
-    assert_equal 2, template_line_number(error, "raising_formats_component.html.erb")
+    assert_equal(2, template_line_number(error, "raising_formats_component.html.erb"))
   end
 
   def test_backtrace_line_number_for_non_html_template
@@ -42,7 +42,7 @@ class TemplateAnnotationTest < ViewComponent::TestCase
       with_format(:text) { render_inline(RaisingFormatsComponent.new) }
     end
 
-    assert_equal 2, template_line_number(error, "raising_formats_component.text.erb")
+    assert_equal(2, template_line_number(error, "raising_formats_component.text.erb"))
   end
 
   def test_non_html_template_renders_its_content_when_coverage_is_running
@@ -50,7 +50,7 @@ class TemplateAnnotationTest < ViewComponent::TestCase
 
     with_format(:css) { render_inline(MultipleFormatsComponent.new) }
 
-    assert_includes @rendered_content, "Hello, CSS!"
+    assert_includes(@rendered_content, "Hello, CSS!")
   end
 
   private
@@ -58,13 +58,14 @@ class TemplateAnnotationTest < ViewComponent::TestCase
   def template_line_number(error, template_file)
     entry = error.backtrace.find { |line| line.include?(template_file) }
 
-    refute_nil entry, "Expected #{template_file} in backtrace:\n#{error.backtrace.first(5).join("\n")}"
+    refute_nil(entry, "Expected #{template_file} in backtrace:\n#{error.backtrace.first(5).join("\n")}")
 
     entry[/:(\d+):/, 1].to_i
   end
 
   def with_coverage_running
     require "coverage"
+
     already_running = Coverage.running?
     Coverage.start unless already_running
     yield
@@ -83,8 +84,8 @@ class TemplateAnnotationRailsVersionTest < ActiveSupport::TestCase
       path: "#{Rails.root}/app/components/raising_formats_component.html.erb"
     )
 
-    with_rails_version("9.0.0") { assert template.send(:erb_newline_compensation_needed?) }
-    with_rails_version("8.0.3") { refute template.send(:erb_newline_compensation_needed?) }
+    with_rails_version("9.0.0") { assert(template.send(:erb_newline_compensation_needed?)) }
+    with_rails_version("8.0.3") { refute(template.send(:erb_newline_compensation_needed?)) }
   end
 
   private

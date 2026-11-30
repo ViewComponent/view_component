@@ -2,6 +2,6 @@
 
 class ActionMenuPanelWrapperComponent < ViewComponent::Base
   def call
-    render "shared/action_menu_panel"
+    render("shared/action_menu_panel")
   end
 end

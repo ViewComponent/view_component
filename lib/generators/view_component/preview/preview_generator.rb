@@ -8,12 +8,17 @@ module ViewComponent
       include ViewComponent::AbstractGenerator
 
       source_root File.expand_path("templates", __dir__)
-      class_option :preview_path, type: :string, desc: "Path for previews, required when multiple preview paths are configured", default: ViewComponent::Base.config.generate.preview_path
+      class_option(
+        :preview_path,
+        type: :string,
+        desc: "Path for previews, required when multiple preview paths are configured",
+        default: ViewComponent::Base.config.generate.preview_path
+      )
 
       argument :attributes, type: :array, default: [], banner: "attribute"
 
       def check_class_collision
-        class_collisions "#{component_class_name}Preview"
+        class_collisions("#{component_class_name}Preview")
       end
 
       def create_preview_file
@@ -27,7 +32,7 @@ module ViewComponent
           preview_paths.one? ? preview_paths.first : "test/components/previews"
         end
 
-        template "component_preview.rb", File.join(path_prefix, class_path, "#{destination_file_name}_preview.rb")
+        template("component_preview.rb", File.join(path_prefix, class_path, "#{destination_file_name}_preview.rb"))
       end
 
       private
@@ -35,7 +40,7 @@ module ViewComponent
       def render_signature
         return if attributes.blank?
 
-        attributes.map { |attr| %(#{attr.name}: "#{attr.name}") }.join(", ")
+        attributes.map { |attr| "#{attr.name}: \"#{attr.name}\"" }.join(", ")
       end
     end
   end

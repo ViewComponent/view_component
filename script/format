@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+git ls-files -z -- '*.rb' '*.rake' '*.gemspec' '*.gemfile' '*Gemfile' '*Rakefile' Appraisals script/console |
+  xargs -0 rubyfmt --fail-fast "$@"

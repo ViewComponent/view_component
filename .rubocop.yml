@@ -1,6 +1,31 @@
 require:
   - standard
 plugins:
+  - standard-performance
   - rubocop-md
+  - rubocop-rubyfmt
 inherit_gem:
-  standard: config/base.yml
+  standard:
+    - config/default.yml
+    - config/ruby-3.2.yml
+  standard-performance: config/base.yml
+  rubocop-rubyfmt:
+    - config/default.yml
+    - config/full.yml
+
+AllCops:
+  TargetRubyVersion: 3.2
+  Exclude:
+    - 'vendor/**/*'
+    - 'docs/CHANGELOG.md'
+
+Layout:
+  Enabled: false
+
+# rubyfmt uses << for multiline string concatenation.
+Style/LineEndConcatenation:
+  Enabled: false
+
+# rubyfmt keeps parentheses when a local variable shadows the method name.
+Style/MethodCallWithoutArgsParentheses:
+  Enabled: false

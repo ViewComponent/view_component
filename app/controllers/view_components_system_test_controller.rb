@@ -2,7 +2,8 @@
 
 require "view_component/errors"
 
-class ViewComponentsSystemTestController < ActionController::Base # :nodoc:
+# :nodoc:
+class ViewComponentsSystemTestController < ActionController::Base
   if Rails.env.test?
     before_action :validate_file_path
 
@@ -14,13 +15,13 @@ class ViewComponentsSystemTestController < ActionController::Base # :nodoc:
     rescue_from Errno::ENOENT, with: :render_not_found
 
     def system_test_entrypoint
-      render file: @path
+      render(file: @path)
     end
 
     private
 
     def render_not_found
-      head :not_found
+      head(:not_found)
     end
 
     # Ensure that the file path is valid and doesn't target files outside

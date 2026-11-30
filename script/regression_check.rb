@@ -17,7 +17,8 @@ module RegressionCheck
   RUNNER = File.expand_path("regression_check/runner.rb", __dir__)
   CHECKER_DIGEST = Digest::SHA256.hexdigest(File.read(__FILE__) + File.read(RUNNER))
 
-  class Error < StandardError; end
+  class Error < StandardError
+  end
 
   class TestDefinitions < Prism::Visitor
     attr_reader :tests, :unsupported
@@ -63,8 +64,10 @@ module RegressionCheck
         else
           @visibility[-1] = node.name
         end
+
         return
       end
+
       if node.name == :test && node.block
         argument = node.arguments&.arguments&.first
         if argument.is_a?(Prism::StringNode) && !node.receiver
@@ -75,6 +78,7 @@ module RegressionCheck
       elsif [:it, :specify, :define_method].include?(node.name)
         @unsupported << "#{node.name} definition at line #{node.location.start_line}"
       end
+
       super
     end
 
@@ -94,6 +98,7 @@ module RegressionCheck
       if @tests.key?(key)
         @unsupported << "duplicate test identity #{key}"
       end
+
       @tests[key] = {
         "name" => name,
         "line" => node.location.start_line,
@@ -117,7 +122,12 @@ module RegressionCheck
       @bundle_path = File.expand_path(bundle_path, Bundler.root) if bundle_path
       @report = {
         "checker_digest" => CHECKER_DIGEST,
-        "base" => @base, "head" => @head, "tests" => [], "notes" => [], "files" => [], "changed_files" => []
+        "base" => @base,
+        "head" => @head,
+        "tests" => [],
+        "notes" => [],
+        "files" => [],
+        "changed_files" => []
       }
     end
 
@@ -142,6 +152,7 @@ module RegressionCheck
           end
         end
       end
+
       write_report
       @report
     end
@@ -174,6 +185,7 @@ module RegressionCheck
           @report["notes"] << "Unsupported test file: #{path}"
           next
         end
+
         old = TestDefinitions.new(before)
         current = TestDefinitions.new(after)
         current.unsupported.each { |reason| @report["notes"] << "#{path}: #{reason}" }
@@ -182,12 +194,15 @@ module RegressionCheck
           next if previous && previous["source"] == test["source"]
 
           test.except("source").merge(
-            "definition" => key, "change" => previous ? "modified" : "added"
+            "definition" => key,
+            "change" => previous ? "modified" : "added"
           )
         end
+
         @report["files"] << {"path" => path, "selected" => tests.length}
         selected[path] = tests unless tests.empty?
       end
+
       selected
     end
 
@@ -204,14 +219,19 @@ module RegressionCheck
       @specifications[directory] ||= begin
         output, status = Bundler.with_unbundled_env do
           Open3.capture2e(
-            RbConfig.ruby, "-rjson", "-e", <<~RUBY, chdir: directory
+            RbConfig.ruby,
+            "-rjson",
+            "-e",
+            <<~RUBY,
               spec = Gem::Specification.load("view_component.gemspec")
               abort "Cannot load gemspec" unless spec
               bundler = spec.dependencies.find { |dependency| dependency.name == "bundler" }
               puts JSON.generate(files: spec.files, bundler: bundler&.requirement&.as_list)
             RUBY
+            chdir: directory
           )
         end
+
         raise Error, "Cannot load gemspec: #{output}" unless status.success?
 
         JSON.parse(output)
@@ -223,7 +243,8 @@ module RegressionCheck
         raise Error, "Unsafe packaged path: #{path}" if Pathname.new(path).absolute? || path.split("/").include?("..")
 
         File.file?(File.join(directory, path)) &&
-          path.start_with?("app/", "lib/") && !path.start_with?("app/views/test_mailer/")
+          path.start_with?("app/", "lib/") &&
+          !path.start_with?("app/views/test_mailer/")
       end
     end
 
@@ -242,9 +263,13 @@ module RegressionCheck
           FileUtils.rm(destination)
         end
       end
+
       @report["implementation_files"] = (head_files | base_files).sort
-      if git("diff", "--name-only", @base, @head, "--", "Gemfile", "view_component.gemspec", "gemfiles").length.positive?
-        @report["notes"] << "Dependencies changed. Both runs use the PR's dependencies; this does not compare dependency changes."
+      if git("diff", "--name-only", @base, @head, "--", "Gemfile", "view_component.gemspec", "gemfiles")
+          .length
+          .positive?
+        @report["notes"] <<
+          "Dependencies changed. Both runs use the PR's dependencies; this does not compare dependency changes."
       end
     end
 
@@ -257,7 +282,11 @@ module RegressionCheck
       FileUtils.rm_f([result, "#{result}.tmp"])
       env = test_environment(directory)
       status, timed_out = run_process(
-        env, [*bundle_command(directory), "exec", RbConfig.ruby, RUNNER, file, input, result], directory, log, @timeout
+        env,
+        [*bundle_command(directory), "exec", RbConfig.ruby, RUNNER, file, input, result],
+        directory,
+        log,
+        @timeout
       )
       data = File.exist?(result) ? JSON.parse(File.read(result)) : {"tests" => []}
       data.merge("timeout" => timed_out, "exit_code" => status&.exitstatus, "log" => File.basename(log))
@@ -268,6 +297,7 @@ module RegressionCheck
       if Pathname.new(gemfile).absolute?
         gemfile = Pathname.new(gemfile).relative_path_from(Pathname.new(@root)).to_s
       end
+
       environment = {
         "BUNDLE_GEMFILE" => File.expand_path(gemfile, directory),
         "RAILS_ENV" => "test",
@@ -288,9 +318,16 @@ module RegressionCheck
       version = bundler_version(directory)
       requirements = version ? [version] : specification(directory)["bundler"]
       if requirements && Gem::Specification.find_all_by_name("bundler", Gem::Requirement.new(requirements)).empty?
-        status, _ = run_process(env, ["gem", "install", "bundler", "--version", requirements.join(", "), "--no-document"], directory, log, 180)
+        status, _ = run_process(
+          env,
+          ["gem", "install", "bundler", "--version", requirements.join(", "), "--no-document"],
+          directory,
+          log,
+          180
+        )
         raise Error, "Bundler #{requirements.join(", ")} installation failed; see #{log}" unless status&.success?
       end
+
       command = bundle_command(directory)
       status, timed_out = run_process(env, [*command, "install", "--quiet"], directory, log, 300)
       raise Error, "Dependency installation #{timed_out ? "timed out" : "failed"}; see #{log}" unless status&.success?
@@ -303,7 +340,11 @@ module RegressionCheck
 
       requirement = specification(directory)["bundler"]
       if requirement
-        Gem::Specification.find_all_by_name("bundler", Gem::Requirement.new(requirement)).max_by(&:version)&.version&.to_s
+        Gem::Specification
+          .find_all_by_name("bundler", Gem::Requirement.new(requirement))
+          .max_by(&:version)
+          &.version
+          &.to_s
       end
     end
 
@@ -319,6 +360,7 @@ module RegressionCheck
         pid = Bundler.with_unbundled_env do
           Process.spawn(env, *command, chdir: directory, out: io, err: io, pgroup: true)
         end
+
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
         loop do
           waited = Process.waitpid2(pid, Process::WNOHANG)
@@ -326,15 +368,18 @@ module RegressionCheck
             status = waited.last
             break
           end
+
           if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
             timed_out = true
             Process.kill("KILL", -pid)
             Process.waitpid(pid)
             break
           end
-          sleep 0.05
+
+          sleep(0.05)
         end
       end
+
       [status, timed_out]
     end
 
@@ -344,16 +389,29 @@ module RegressionCheck
       tests.each do |definition|
         matches = head_tests.values.select { |test| test["definition"] == definition["definition"] }
         if matches.empty?
-          @report["tests"] << definition.merge("file" => file, "status" => "inconclusive",
-            "reason" => head["timeout"] ? "Head timed out" : "Test did not run on head", "head_log" => head["log"])
+          @report["tests"] <<
+            definition.merge(
+              "file" => file,
+              "status" => "inconclusive",
+              "reason" => head["timeout"] ? "Head timed out" : "Test did not run on head",
+              "head_log" => head["log"]
+            )
         end
+
         matches.each do |head_test|
           base_test = base_tests[head_test["id"]]
           status, reason = classify(head_test, base_test, head, base)
-          @report["tests"] << definition.merge(
-            "file" => file, "id" => head_test["id"], "status" => status, "reason" => reason,
-            "head" => head_test, "base" => base_test, "head_log" => head["log"], "base_log" => base["log"]
-          )
+          @report["tests"] <<
+            definition.merge(
+              "file" => file,
+              "id" => head_test["id"],
+              "status" => status,
+              "reason" => reason,
+              "head" => head_test,
+              "base" => base_test,
+              "head_log" => head["log"],
+              "base_log" => base["log"]
+            )
         end
       end
     end
@@ -365,20 +423,28 @@ module RegressionCheck
       if head["exit_code"] != 0 && head["tests"].none? { |test| ["failed", "error"].include?(test["status"]) }
         return ["inconclusive", "Head failed outside the selected tests"]
       end
+
       return ["head_failed", "Test does not pass on head"] if ["failed", "error"].include?(head_test["status"])
-      return ["inconclusive", "Test skipped or made no assertions on head"] if head_test["status"] != "passed" || head_test["assertions"].zero?
+      if head_test["status"] != "passed" || head_test["assertions"].zero?
+        return ["inconclusive", "Test skipped or made no assertions on head"]
+      end
+
       return ["inconclusive", "Base timed out"] if base["timeout"]
       return ["inconclusive", "Base test run did not complete"] unless base["completed"]
       return ["inconclusive", "Base process did not complete normally"] unless [0, 1].include?(base["exit_code"])
       if base["exit_code"] != 0 && base["tests"].none? { |test| ["failed", "error"].include?(test["status"]) }
         return ["inconclusive", "Base failed outside the selected tests"]
       end
+
       return ["inconclusive", "Test did not run on base"] unless base_test
 
       case base_test["status"]
-      when "failed" then ["demonstrated", "Passes on head; assertion fails without the implementation"]
-      when "passed" then ["not_demonstrated", "Also passes without the implementation"]
-      else ["inconclusive", "Base #{base_test["status"]}: inspect the recorded exception"]
+      when "failed"
+        ["demonstrated", "Passes on head; assertion fails without the implementation"]
+      when "passed"
+        ["not_demonstrated", "Also passes without the implementation"]
+      else
+        ["inconclusive", "Base #{base_test["status"]}: inspect the recorded exception"]
       end
     end
 
@@ -386,8 +452,10 @@ module RegressionCheck
       @report["counts"] = @report["tests"].group_by { |test| test["status"] }.transform_values(&:length)
       File.write(File.join(@output, "results.json"), JSON.pretty_generate(@report) + "\n")
       lines = [
-        "## Regression check", "",
-        "Base: `#{@base}`; head: `#{@head}`.", "",
+        "## Regression check",
+        "",
+        "Base: `#{@base}`; head: `#{@head}`.",
+        "",
         "| Test | Change | Result | Detail |",
         "| --- | --- | --- | --- |"
       ]
@@ -395,12 +463,15 @@ module RegressionCheck
         values = [test["id"] || "#{test["file"]}:#{test["line"]}", test["change"], test["status"], test["reason"]]
         lines << "| #{values.map { |value| RegressionCheck.table_cell(value) }.join(" | ")} |"
       end
+
       lines << "" << "No added or modified tests were selected." if @report["tests"].empty?
       @report["notes"].each { |note| lines << "" << "- #{note}" }
-      lines << "" << "Assertion failures demonstrate a difference, not necessarily a bug. Errors, skips, timeouts, and missing results are inconclusive."
+      lines <<
+        "" <<
+        "Assertion failures demonstrate a difference, not necessarily a bug. Errors, skips, timeouts, and missing results are inconclusive."
       summary = lines.join("\n") + "\n"
       File.write(File.join(@output, "summary.md"), summary)
-      puts summary
+      puts(summary)
     end
   end
 
@@ -411,21 +482,23 @@ module RegressionCheck
   def self.main(argv)
     options = {head: "HEAD", output: "tmp/regression-check", timeout: 90}
     strict = false
-    OptionParser.new do |parser|
-      parser.banner = "Usage: ruby script/regression_check.rb --base REV [options]"
-      parser.on("--base REV") { |value| options[:base] = value }
-      parser.on("--head REV") { |value| options[:head] = value }
-      parser.on("--output DIR") { |value| options[:output] = value }
-      parser.on("--timeout SECONDS", Integer) { |value| options[:timeout] = value }
-      parser.on("--install") { options[:install] = true }
-      parser.on("--strict") { strict = true }
-    end.parse!(argv)
+    OptionParser
+      .new do |parser|
+        parser.banner = "Usage: ruby script/regression_check.rb --base REV [options]"
+        parser.on("--base REV") { |value| options[:base] = value }
+        parser.on("--head REV") { |value| options[:head] = value }
+        parser.on("--output DIR") { |value| options[:output] = value }
+        parser.on("--timeout SECONDS", Integer) { |value| options[:timeout] = value }
+        parser.on("--install") { options[:install] = true }
+        parser.on("--strict") { strict = true }
+      end
+      .parse!(argv)
     raise Error, "--base is required" unless options[:base]
     raise Error, "--timeout must be positive" unless options[:timeout].positive?
 
     exit_code(Check.new(**options).run, strict: strict)
   rescue Error, OptionParser::ParseError => error
-    warn error.message
+    warn(error.message)
     1
   end
 
@@ -436,4 +509,4 @@ module RegressionCheck
   end
 end
 
-exit RegressionCheck.main(ARGV) if $PROGRAM_NAME == __FILE__
+exit(RegressionCheck.main(ARGV)) if $PROGRAM_NAME == __FILE__

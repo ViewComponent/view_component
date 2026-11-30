@@ -33,7 +33,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.2.0"
 
   supported_rails_version = [">= 7.1.0"]
-  spec.add_runtime_dependency "activesupport", supported_rails_version
-  spec.add_runtime_dependency "actionview", supported_rails_version
-  spec.add_runtime_dependency "prism", ">= 1.0"
+  spec.add_runtime_dependency("activesupport", supported_rails_version)
+  spec.add_runtime_dependency("actionview", supported_rails_version)
+  spec.add_runtime_dependency("prism", ">= 1.0")
 end

@@ -14,10 +14,10 @@ module ViewComponent
       def create_locale_file
         if ViewComponent::Base.config.generate.distinct_locale_files
           I18n.available_locales.each do |locale|
-            create_file destination(locale), translations_hash([locale]).to_yaml
+            create_file(destination(locale), translations_hash([locale]).to_yaml)
           end
         else
-          create_file destination, translations_hash(I18n.available_locales).to_yaml
+          create_file(destination, translations_hash(I18n.available_locales).to_yaml)
         end
       end
 

@@ -28,14 +28,16 @@ class SerializableComponent < ViewComponent::Base
     @count = count
   end
 
-  erb_template <<~ERB
-    <div class="serializable-component">
-      <h1><%= @title %></h1>
-      <span><%= @count %></span>
-      <%= header %>
-      <% items.each do |item| %>
-        <div class="item"><%= item %></div>
-      <% end %>
-    </div>
-  ERB
+  erb_template(
+    <<~ERB
+      <div class="serializable-component">
+        <h1><%= @title %></h1>
+        <span><%= @count %></span>
+        <%= header %>
+        <% items.each do |item| %>
+          <div class="item"><%= item %></div>
+        <% end %>
+      </div>
+    ERB
+  )
 end

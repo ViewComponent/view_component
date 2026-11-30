@@ -15,7 +15,7 @@ module ViewComponent
     end
 
     def compiled?(klass)
-      @@cache.include? klass
+      @@cache.include?(klass)
     end
 
     def invalidate_class!(klass)
@@ -77,7 +77,8 @@ module ViewComponent
       directory = File.dirname(pattern)
       # Index the shared directory by component name instead of scanning all
       # its entries again for every component and extension.
-      entries = directories[directory] ||= Dir.glob("#{directory}/*", File::FNM_DOTMATCH)
+      entries = directories[directory] ||= Dir
+        .glob("#{directory}/*", File::FNM_DOTMATCH)
         .group_by { |path| File.basename(path).split(".", 2).first }
       candidates = entries.fetch(prefix.split(".", 2).first, [])
       candidates.select { |path| File.fnmatch?(filename, File.basename(path)) }

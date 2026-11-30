@@ -2,6 +2,6 @@
 
 class ContainerComponent < ViewComponent::Base
   def call
-    render HelpersProxyComponent.new
+    render(HelpersProxyComponent.new)
   end
 end

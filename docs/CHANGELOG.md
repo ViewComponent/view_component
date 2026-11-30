@@ -14,6 +14,10 @@ nav_order: 6
 
     *Joel Hawksley*
 
+* Adopt rubyfmt for Ruby formatting while retaining compatible Standard lint rules.
+
+    *Joel Hawksley*
+
 * Fix gem publishing workflow failures when waiting for a release to propagate on RubyGems.
 
     *Joel Hawksley*

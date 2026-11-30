@@ -133,6 +133,7 @@ module ViewComponent
 
             return true if code.match?(/render|[A-Z]/)
           end
+
           false
         else
           true
@@ -162,7 +163,8 @@ module ViewComponent
         # the same superclass, so it's scanned once per digest computation.
         memoize([:renders_in, source, name, view_paths, nesting]) do
           components, _component_calls, other_calls = partition_render_calls(Prism.parse(source).value, nesting)
-          partials = partials_rendered_by(other_calls, name) - unresolved_partials_rendered_by(other_calls, name, view_paths)
+          partials = partials_rendered_by(other_calls, name) -
+            unresolved_partials_rendered_by(other_calls, name, view_paths)
           [component_paths(components), partials]
         end
       end
@@ -452,7 +454,9 @@ module ViewComponent
       end
 
       def partial_paths_in(source, name)
-        RENDER_PARSER.new(name, source).render_calls
+        RENDER_PARSER
+          .new(name, source)
+          .render_calls
           .map { |path| path.gsub(%r{/_}, "/") }
           .uniq
       end
@@ -466,6 +470,7 @@ module ViewComponent
         literal, dynamic = targets.partition do |target|
           target.is_a?(Prism::StringNode) || target.is_a?(Prism::InterpolatedStringNode)
         end
+
         interpolated = literal.grep(Prism::InterpolatedStringNode)
         unresolved = []
         if interpolated.any?
@@ -476,36 +481,43 @@ module ViewComponent
           static = literal.grep(Prism::StringNode)
           unresolved -= partial_paths_in(static.map { |target| "render(#{target.slice})" }.join("\n"), name)
         end
+
         return unresolved unless view_paths && dynamic.any?
 
         inferred = partial_paths_in(dynamic.map { |target| "render(#{target.slice})" }.join("\n"), name)
         declared = partial_paths_in(literal.map { |target| "render(#{target.slice})" }.join("\n"), name)
         finder = ActionView::LookupContext.new(view_paths, variants: :any, locale: I18n.available_locales)
 
-        unresolved | inferred.reject do |path|
-          declared.include?(path) || finder.exists?(path, [], true)
-        end
+        unresolved |
+          inferred.reject do |path|
+            declared.include?(path) || finder.exists?(path, [], true)
+          end
       end
 
       def render_targets(call)
         arguments = call.arguments&.arguments || []
-        targets = arguments.flat_map do |argument|
-          if argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
-            argument.elements.filter_map do |element|
-              next unless element.is_a?(Prism::AssocNode) && element.key.is_a?(Prism::SymbolNode)
-              next unless %w[partial template layout spacer_template].include?(element.key.unescaped)
+        targets = arguments
+          .flat_map do |argument|
+            if argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
+              argument.elements.filter_map do |element|
+                next unless element.is_a?(Prism::AssocNode) && element.key.is_a?(Prism::SymbolNode)
+                next unless %w[partial template layout spacer_template].include?(element.key.unescaped)
 
-              element.value
+                element.value
+              end
+            elsif argument.equal?(arguments.first)
+              argument
             end
-          elsif argument.equal?(arguments.first)
-            argument
           end
-        end.compact
+          .compact
 
         targets.map do |target|
-          while target.is_a?(Prism::ParenthesesNode) && target.body.is_a?(Prism::StatementsNode) && target.body.body.one?
+          while target.is_a?(Prism::ParenthesesNode) &&
+              target.body.is_a?(Prism::StatementsNode) &&
+              target.body.body.one?
             target = target.body.body.first
           end
+
           target
         end
       end

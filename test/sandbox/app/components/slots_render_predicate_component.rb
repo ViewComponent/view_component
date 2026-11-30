@@ -8,14 +8,14 @@ class SlotsRenderPredicateComponent < ViewComponent::Base
   end
 
   def call
-    content_tag :div do
+    content_tag(:div) do
       title.to_s
     end
   end
 
   class PredicateTitleComponent < ViewComponent::Base
     def call
-      content_tag :h1, content
+      content_tag(:h1, content)
     end
   end
 end

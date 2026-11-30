@@ -2,6 +2,7 @@
 
 require "rails/application_controller"
 
-class ViewComponentsController < Rails::ApplicationController # :nodoc:
+# :nodoc:
+class ViewComponentsController < Rails::ApplicationController
   include ViewComponent::PreviewActions
 end

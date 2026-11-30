@@ -56,24 +56,30 @@ module ViewComponent
       # @return [void]
       def cache_on(*methods, **options, &block)
         if block
-          raise ArgumentError,
+          raise(
+            ArgumentError,
             "`cache_on` doesn't accept a block. Name the methods whose values form the cache key, " \
-            "such as `cache_on :message`."
+              "such as `cache_on :message`."
+          )
         end
 
         methods.each do |method|
           next if method.is_a?(Symbol) || method.is_a?(String)
 
-          raise ArgumentError,
+          raise(
+            ArgumentError,
             "`cache_on` expects method names as symbols, got #{method.class}. " \
-            "Define a method for the value and name it, such as `cache_on :message`."
+              "Define a method for the value and name it, such as `cache_on :message`."
+          )
         end
 
         unknown = options.keys - %i[if unless]
         if unknown.any?
-          raise ArgumentError,
+          raise(
+            ArgumentError,
             "`cache_on` received unknown #{"option".pluralize(unknown.count)} " \
-            "#{unknown.map(&:inspect).to_sentence}. Supported options are `:if` and `:unless`."
+              "#{unknown.map(&:inspect).to_sentence}. Supported options are `:if` and `:unless`."
+          )
         end
 
         @__vc_cache_on = __vc_cache_on | methods.map(&:to_sym)

@@ -12,10 +12,12 @@ class IntegrationExamplesController < ActionController::Base
   end
 
   def controller_inline_with_block
-    render(ControllerInlineWithBlockComponent.new(message: "bar").tap do |c|
-      c.with_slot(name: "baz")
-      c.with_content("bam")
-    end)
+    render(
+      ControllerInlineWithBlockComponent.new(message: "bar").tap do |c|
+        c.with_slot(name: "baz")
+        c.with_content("bam")
+      end
+    )
   end
 
   def controller_inline_baseline
@@ -73,6 +75,6 @@ class IntegrationExamplesController < ActionController::Base
   end
 
   def turbo_stream
-    respond_to { |format| format.turbo_stream { render TurboStreamComponent.new } }
+    respond_to { |format| format.turbo_stream { render(TurboStreamComponent.new) } }
   end
 end

@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 class SlotsWithEmptyLambdaComponent < ViewComponent::Base
-  renders_many :items, -> do
-    @item_count += 1
-    Item.new("Title #{@item_count}")
-  end
+  renders_many(
+    :items,
+    -> do
+      @item_count += 1
+      Item.new("Title #{@item_count}")
+    end
+  )
 
   def initialize
     @item_count = 0

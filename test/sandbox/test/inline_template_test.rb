@@ -6,9 +6,11 @@ class InlineErbTest < ViewComponent::TestCase
   class InlineErbComponent < ViewComponent::Base
     attr_reader :name
 
-    erb_template <<~ERB
-      <h1>Hello, <%= name %>!</h1>
-    ERB
+    erb_template(
+      <<~ERB
+        <h1>Hello, <%= name %>!</h1>
+      ERB
+    )
 
     def initialize(name)
       @name = name
@@ -18,9 +20,11 @@ class InlineErbTest < ViewComponent::TestCase
   class InlineRaiseErbComponent < ViewComponent::Base
     attr_reader :name
 
-    erb_template <<~ERB
-      <h1>Hello, <%= raise ArgumentError, "oh no" %>!</h1>
-    ERB
+    erb_template(
+      <<~ERB
+        <h1>Hello, <%= raise ArgumentError, "oh no" %>!</h1>
+      ERB
+    )
 
     def initialize(name)
       @name = name
@@ -30,9 +34,11 @@ class InlineErbTest < ViewComponent::TestCase
   class InlineRaiseSlimComponent < ViewComponent::Base
     attr_reader :name
 
-    slim_template <<~SLIM
-      = raise ArgumentError, "oh no"
-    SLIM
+    slim_template(
+      <<~SLIM
+        = raise ArgumentError, "oh no"
+      SLIM
+    )
 
     def initialize(name)
       @name = name
@@ -40,23 +46,27 @@ class InlineErbTest < ViewComponent::TestCase
   end
 
   class InlineErbSubclassComponent < InlineErbComponent
-    erb_template <<~ERB
-      <h1>Hey, <%= name %>!</h1>
-      <div class="parent">
-        <%= render_parent %>
-      </div>
-    ERB
+    erb_template(
+      <<~ERB
+        <h1>Hey, <%= name %>!</h1>
+        <div class="parent">
+          <%= render_parent %>
+        </div>
+      ERB
+    )
   end
 
   class InlineSlimComponent < ViewComponent::Base
     attr_reader :name
 
-    slim_template <<~SLIM
-      h1
-        | Hello,
-        = " " + name
-        | !
-    SLIM
+    slim_template(
+      <<~SLIM
+        h1
+          | Hello,
+          = " " + name
+          | !
+      SLIM
+    )
 
     def initialize(name)
       @name = name
@@ -69,11 +79,13 @@ class InlineErbTest < ViewComponent::TestCase
   class SlotsInlineComponent < ViewComponent::Base
     renders_one :greeting, InlineErbComponent
 
-    erb_template <<~ERB
-      <div class="greeting-container">
-        <%= greeting %>
-      </div>
-    ERB
+    erb_template(
+      <<~ERB
+        <div class="greeting-container">
+          <%= greeting %>
+        </div>
+      ERB
+    )
   end
 
   class ParentBaseComponent < ViewComponent::Base
@@ -82,9 +94,11 @@ class InlineErbTest < ViewComponent::TestCase
   class InlineErbChildComponent < ParentBaseComponent
     attr_reader :name
 
-    erb_template <<~ERB
-      <h1>Hello, <%= name %>!</h1>
-    ERB
+    erb_template(
+      <<~ERB
+        <h1>Hello, <%= name %>!</h1>
+      ERB
+    )
 
     def initialize(name)
       @name = name
@@ -92,11 +106,13 @@ class InlineErbTest < ViewComponent::TestCase
   end
 
   class InlineComponentDerivedFromComponentSupportingVariants < Level2Component
-    erb_template <<~ERB
-      <div class="inline-template">
-        <%= render_parent %>
-      </div>
-    ERB
+    erb_template(
+      <<~ERB
+        <div class="inline-template">
+          <%= render_parent %>
+        </div>
+      ERB
+    )
   end
 
   class TemplateIdentityComponent < ViewComponent::Base
@@ -159,7 +175,7 @@ class InlineErbTest < ViewComponent::TestCase
       render_inline(InlineRaiseErbComponent.new("Fox Mulder"))
     end
 
-    assert_match %r{test/sandbox/test/inline_template_test.rb:22}, error.backtrace[0]
+    assert_match %r{test/sandbox/test/inline_template_test.rb:24}, error.backtrace[0]
   end
 
   test "error backtrace locations work when template annotations are disabled" do
@@ -170,7 +186,7 @@ class InlineErbTest < ViewComponent::TestCase
       error = assert_raises(ArgumentError) { render_inline(InlineRaiseErbComponent.new("Fox Mulder")) }
     end
 
-    assert_match %r{test/sandbox/test/inline_template_test.rb:22}, error.backtrace[0]
+    assert_match %r{test/sandbox/test/inline_template_test.rb:24}, error.backtrace[0]
   end
 
   test "error backtrace locations work in slim" do
@@ -178,7 +194,7 @@ class InlineErbTest < ViewComponent::TestCase
       render_inline(InlineRaiseSlimComponent.new("Fox Mulder"))
     end
 
-    assert_match %r{test/sandbox/test/inline_template_test.rb:34}, error.backtrace[0]
+    assert_match %r{test/sandbox/test/inline_template_test.rb:38}, error.backtrace[0]
   end
 
   test "renders inline slim templates" do
@@ -297,7 +313,7 @@ class InlineErbTest < ViewComponent::TestCase
         end
 
         # Verify backtrace still points to correct line
-        assert_match %r{test/sandbox/test/inline_template_test.rb:22}, error.backtrace[0]
+        assert_match %r{test/sandbox/test/inline_template_test.rb:24}, error.backtrace[0]
       end
     end
   end
@@ -306,6 +322,7 @@ class InlineErbTest < ViewComponent::TestCase
 
   def with_coverage_running
     require "coverage"
+
     already_running = Coverage.running?
     Coverage.start unless already_running
     yield

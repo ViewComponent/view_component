@@ -5,9 +5,11 @@
 class ActionMenuComponent < ViewComponent::Base
   renders_one :list, ActionListComponent
 
-  erb_template <<~ERB
-    <div class="action-menu">
-      <%= list %>
-    </div>
-  ERB
+  erb_template(
+    <<~ERB
+      <div class="action-menu">
+        <%= list %>
+      </div>
+    ERB
+  )
 end
