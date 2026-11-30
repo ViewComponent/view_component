@@ -47,3 +47,6 @@ build-iPhoneSimulator/
 
 # Appraisal
 /gemfiles/.bundle/
+
+# Template development tools
+/node_modules/

@@ -1,5 +1,7 @@
+<%# locals: (name:) %>
+
 <h1>hello <%= name %></h1>
 
 <% 50.times do %>
-  <%= render "nested", name: name, nested: false %>
+  <%= render "benchmarks/nested", name: name %>
 <% end %>

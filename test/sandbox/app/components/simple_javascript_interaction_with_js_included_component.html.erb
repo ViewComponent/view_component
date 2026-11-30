@@ -1,4 +1,4 @@
-<script>
+<script nonce="<%= request.content_security_policy_nonce %>">
   document.addEventListener('DOMContentLoaded', function(event) {
     let button = document.querySelector('[data-button]')
     let hiddenField = document.querySelector('[data-hidden-field]')

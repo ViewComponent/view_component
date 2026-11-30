@@ -1,14 +1,16 @@
 <div class="card <%= @classes %>">
   <% if title? %>
-  <div class="title">
-    <%= title %>
-  </div>
+    <div class="title">
+      <%= title %>
+    </div>
   <% end %>
+
   <% if subtitle? %>
-  <div class="subtitle">
-    <%= subtitle %>
-  </div>
+    <div class="subtitle">
+      <%= subtitle %>
+    </div>
   <% end %>
+
   <div class="nav">
     <% if tabs? %>
       <% tabs.each do |tab| %>
@@ -20,6 +22,7 @@
       No tabs provided
     <% end %>
   </div>
+
   <div class="body">
     <% if items? %>
       <% items.each do |item| %>

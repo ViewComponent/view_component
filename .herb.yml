@@ -1,0 +1,92 @@
+version: 0.11.2
+framework: actionview
+
+files:
+  include:
+    - "**/*.erb"
+    - "**/*.html.erb.tt"
+  exclude:
+    - "**/*.text.erb"
+    - "**/*.json.erb"
+    - "**/*.css.erb"
+    # Jekyll processes this file as Liquid, not Action View.
+    - "docs/404.html"
+
+linter:
+  enabled: true
+  failLevel: hint
+  rules:
+    all:
+      enabled: true
+    actionview-no-implicit-partial:
+      exclude:
+        # These render ViewComponent instances, not implicit Active Record partials.
+        - "app/views/view_components/preview.html.erb"
+        - "test/sandbox/app/components/cacheable_explicit_dependency_component.html.erb"
+        - "test/sandbox/app/components/cacheable_method_built_component.html.erb"
+    actionview-prefer-form-with:
+      exclude:
+        # Compatibility fixtures must continue exercising form_for.
+        - "test/sandbox/app/components/form_for_component.html.erb"
+        - "test/sandbox/app/components/form_partial_component.html.erb"
+        - "test/sandbox/app/components/incompatible_form_component.html.erb"
+    actionview-no-local-assigns:
+      exclude:
+        # The preview security regression demonstrates access to arbitrary locals.
+        - "test/sandbox/app/views/internal/secret.html.erb"
+    erb-require-template-format:
+      exclude:
+        # These fixtures test templates without a format suffix.
+        - "test/sandbox/app/components/no_format_component.erb"
+        - "test/sandbox/app/components/format_less_parent_component.erb"
+        - "test/sandbox/app/components/format_less_child_component.erb"
+    erb-no-silent-statement:
+      exclude:
+        # Slot setters register content without emitting their return value.
+        - "performance/components/slots_wrapper_component.html.erb"
+    erb-no-output-in-attribute-position:
+      exclude:
+        # Thor expands these attributes before the generated template is rendered.
+        - "lib/generators/view_component/erb/templates/component.html.erb.tt"
+        - "lib/generators/view_component/tailwindcss/templates/component.html.erb.tt"
+    erb-strict-locals-required:
+      exclude:
+        # Object rendering supplies implicit locals to this compatibility fixture.
+        - "test/sandbox/app/views/integration_examples/_test_partial.html.erb"
+    erb-prefer-explicit-conditionals:
+      exclude:
+        # Allocation assertions depend on this fixture's original compiled Ruby.
+        - "test/sandbox/app/components/product_component.html.erb"
+    html-no-title-attribute:
+      exclude:
+        # Integration tests exercise this legacy Primer component's title attribute.
+        - "test/sandbox/app/lib/primer/state_component.html.erb"
+    html-no-inline-script-elements:
+      exclude:
+        # System tests render these as standalone HTML, without an asset server.
+        - "test/sandbox/app/components/simple_javascript_interaction_with_js_included_component.html.erb"
+        - "test/sandbox/app/views/layouts/application.html.erb"
+    html-no-style-attributes:
+      exclude:
+        # System tests reveal this element by changing its inline display property.
+        - "test/sandbox/app/components/simple_javascript_interaction_without_js_included_component.html.erb"
+
+formatter:
+  enabled: true
+  indentWidth: 2
+  indentStyle: space
+  maxLineLength: 80
+  exclude:
+    # Formatting the Thor placeholders changes whitespace in generated output.
+    - "lib/generators/view_component/erb/templates/component.html.erb.tt"
+    - "lib/generators/view_component/tailwindcss/templates/component.html.erb.tt"
+    # This template emits Markdown, where indentation and line breaks are syntax.
+    - "lib/docs/docs_builder_component.html.erb"
+    # Preserve the compiled Ruby used by exact allocation assertions.
+    - "test/sandbox/app/components/product_component.html.erb"
+    # These fixtures assert exact rendered text and Turbo Stream output.
+    - "test/sandbox/app/views/shared/_yielding_partial.html.erb"
+    - "test/sandbox/app/components/turbo_stream_component.html.erb"
+  rewriter:
+    pre:
+      - tailwind-class-sorter

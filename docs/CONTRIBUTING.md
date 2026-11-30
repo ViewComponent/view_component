@@ -87,6 +87,27 @@ Use [`m`](https://rubygems.org/gems/m):
 bundle exec m test/view_component/YOUR_COMPONENT_test.rb:line_number
 ```
 
+### Template tooling
+
+Install Node.js 22 or newer and run `npm ci` in the repository root.
+
+```command
+npm run herb:lint
+npm run herb:lint:fix
+npm run herb:format
+npm run herb:format:check
+```
+
+Herb enables every available lint rule, fails on findings of any severity, and formats templates with two-space indentation and Tailwind class sorting. CI checks the full template set, not just changed files. Package versions are pinned; review newly introduced rules when updating them.
+
+The shared `.herb.yml` covers HTML templates, variants, formatless ERB fixtures, and generator templates. Text and CSS templates and Jekyll's Liquid page are excluded. Herb's file-based tools don't discover inline ERB in Ruby source. Standard checks Ruby files, and ERB Lint runs only RuboCop for Ruby embedded in template files.
+
+Exceptions in `.herb.yml` name individual files and explain the behavior being preserved. Formatting exceptions preserve generated Markdown, Thor's attribute placeholders, and fixtures with exact output or allocation assertions. Keep exceptions limited to compatibility fixtures, generator syntax, or unsupported ViewComponent patterns.
+
+The formatter is experimental. Review its output and run the relevant rendering and generator tests after formatting.
+
+VS Code recommends the Herb extension and enables ERB format-on-save. Codespaces installs the extension and npm dependencies automatically. Other editors can run the pinned language server with `npx --no-install herb-language-server --stdio`; see [Herb's editor integrations](https://herb-tools.dev/integrations/editors).
+
 ### Running tests for a specific version of Rails
 
 Specify one of the supported versions listed in [Appraisals](https://github.com/viewcomponent/view_component/blob/main/Appraisals):

@@ -1,0 +1,6 @@
+{
+  "[erb]": {
+    "editor.defaultFormatter": "marcoroth.herb-lsp",
+    "editor.formatOnSave": true
+  }
+}

@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Enable all Herb lint rules, template formatting, Tailwind class sorting, and editor support for development.
+
+    *Joel Hawksley*
+
 * Fix gem publishing workflow failures when waiting for a release to propagate on RubyGems.
 
     *Joel Hawksley*
