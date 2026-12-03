@@ -92,6 +92,11 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
+    # Base and head are measured from identical checkouts so that only their code and dependencies differ.
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: tmp/head
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
@@ -112,15 +117,33 @@ jobs:
       with:
         ruby-version: 4.0
         bundler-cache: true
+    - name: Install base and head dependencies
+      shell: bash
+      run: |
+        for side in base head; do
+          gemfile="$GITHUB_WORKSPACE/tmp/$side/$BUNDLE_GEMFILE"
+          if [ ! -f "$gemfile" ]; then
+            echo "::warning::Base has no $BUNDLE_GEMFILE; measuring base with head dependencies"
+            gemfile="$GITHUB_WORKSPACE/tmp/head/$BUNDLE_GEMFILE"
+          fi
+          BUNDLE_GEMFILE="$gemfile" bundle config set --local path "$GITHUB_WORKSPACE/vendor/bundle"
+          BUNDLE_GEMFILE="$gemfile" bundle config set --local deployment true
+          BUNDLE_GEMFILE="$gemfile" bundle install --jobs 4
+          echo "$(echo "$side" | tr '[:lower:]' '[:upper:]')_BUNDLE_GEMFILE=$gemfile" >> "$GITHUB_ENV"
+        done
     - name: Compare performance against base
       shell: bash
       env:
-        PASSES: 5
+        # Timings shift more between processes than between passes, so favor more processes.
+        ROUNDS: 6
+        PASSES: 3
         BASE_REF: ${{ steps.release.outputs.tag || github.event.pull_request.base.sha }}
       run: |
-        for round in 1 2 3; do
-          VIEW_COMPONENT_LIB=tmp/base/lib bundle exec ruby performance/measure.rb "tmp/performance/base/$round.json"
-          bundle exec ruby performance/measure.rb "tmp/performance/head/$round.json"
+        for round in $(seq "$ROUNDS"); do
+          BUNDLE_GEMFILE="$BASE_BUNDLE_GEMFILE" VIEW_COMPONENT_LIB=tmp/base/lib \
+            bundle exec ruby performance/measure.rb "tmp/performance/base/$round.json"
+          BUNDLE_GEMFILE="$HEAD_BUNDLE_GEMFILE" VIEW_COMPONENT_LIB=tmp/head/lib \
+            bundle exec ruby performance/measure.rb "tmp/performance/head/$round.json"
         done
         {
           printf 'Base: `%s`; head: `%s` (pull request merge commit).\n\n' "$BASE_REF" "$GITHUB_SHA"
