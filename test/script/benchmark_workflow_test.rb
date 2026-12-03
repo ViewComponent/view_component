@@ -70,13 +70,41 @@ class BenchmarkWorkflowTest < Minitest::Test
     refute(File.exist?(File.join(@directory, "output")))
   end
 
+  def test_base_and_head_dependencies_are_installed_from_their_own_gemfiles
+    write("tmp/base/gemfiles/rails_8.1.gemfile", "")
+    write("tmp/head/gemfiles/rails_8.1.gemfile", "")
+    stdout, stderr, status = run_dependency_install
+
+    assert(status.success?, "#{stdout}\n#{stderr}")
+    base_gemfile, head_gemfile = %w[base head].map { |side|
+      File.join(@directory, "tmp/#{side}/gemfiles/rails_8.1.gemfile")
+    }
+    assert_equal("BASE_BUNDLE_GEMFILE=#{base_gemfile}\nHEAD_BUNDLE_GEMFILE=#{head_gemfile}\n", read("env"))
+    [base_gemfile, head_gemfile].each do |gemfile|
+      assert_includes(read("commands.log"), "#{gemfile} install --jobs 4")
+      assert_includes(read("commands.log"), "#{gemfile} config set --local path #{@directory}/vendor/bundle")
+    end
+  end
+
+  def test_base_without_the_gemfile_falls_back_to_head_dependencies
+    write("tmp/head/gemfiles/rails_8.1.gemfile", "")
+    stdout, stderr, status = run_dependency_install
+
+    assert(status.success?, "#{stdout}\n#{stderr}")
+    assert_includes(stdout, "::warning::Base has no gemfiles/rails_8.1.gemfile")
+    assert_includes(
+      read("env"),
+      "BASE_BUNDLE_GEMFILE=#{File.join(@directory, "tmp/head/gemfiles/rails_8.1.gemfile")}\n"
+    )
+  end
+
   def test_successful_comparisons_are_saved_for_the_comment
     assert_comparison_report(head_ratio: 1.0, exitstatus: 0)
   end
 
   def test_regressions_still_fail_and_are_saved_for_the_comment
     assert_comparison_report(head_ratio: 2.0, exitstatus: 1)
-    assert_includes(read("tmp/performance/report.md"), "Regressed by more than 5.0%: component.")
+    assert_includes(read("tmp/performance/report.md"), "Ratio regressed by more than 5.0%: component.")
   end
 
   def test_comments_include_both_rails_results_and_are_updated_on_reruns
@@ -204,6 +232,26 @@ class BenchmarkWorkflowTest < Minitest::Test
 
   private
 
+  def run_dependency_install
+    @environment["COMMAND_LOG"] = File.join(@directory, "commands.log")
+    mock_commands(
+      <<~BASH
+        bundle() {
+          printf '%s %s\\n' "$BUNDLE_GEMFILE" "$*" >> "$COMMAND_LOG"
+        }
+      BASH
+    )
+    run_step(
+      "benchmark-rails",
+      "Install base and head dependencies",
+      env: {
+        "GITHUB_WORKSPACE" => @directory,
+        "GITHUB_ENV" => File.join(@directory, "env"),
+        "BUNDLE_GEMFILE" => "gemfiles/rails_8.1.gemfile"
+      }
+    )
+  end
+
   def assert_comparison_report(head_ratio:, exitstatus:)
     results = lambda do |ratio|
       JSON.generate(
@@ -219,11 +267,11 @@ class BenchmarkWorkflowTest < Minitest::Test
           case "$3" in
             performance/measure.rb)
               mkdir -p "$(dirname "$4")"
-              if [ -n "${VIEW_COMPONENT_LIB:-}" ]; then
-                printf '%s\\n' "$BASE_RESULT" > "$4"
-              else
-                printf '%s\\n' "$HEAD_RESULT" > "$4"
-              fi
+              case "$VIEW_COMPONENT_LIB:$BUNDLE_GEMFILE" in
+                "tmp/base/lib:$BASE_BUNDLE_GEMFILE") printf '%s\\n' "$BASE_RESULT" > "$4" ;;
+                "tmp/head/lib:$HEAD_BUNDLE_GEMFILE") printf '%s\\n' "$HEAD_RESULT" > "$4" ;;
+                *) return 78 ;;
+              esac
               ;;
             performance/compare.rb) "$RUBY_EXECUTABLE" "$COMPARE_SCRIPT" "$4" "$5" ;;
             *) return 77 ;;
@@ -238,6 +286,8 @@ class BenchmarkWorkflowTest < Minitest::Test
       env: {
         "BASE_RESULT" => results.call(1.0),
         "HEAD_RESULT" => results.call(head_ratio),
+        "BASE_BUNDLE_GEMFILE" => "/base/gemfiles/rails_8.1.gemfile",
+        "HEAD_BUNDLE_GEMFILE" => "/head/gemfiles/rails_8.1.gemfile",
         "RUBY_EXECUTABLE" => RbConfig.ruby,
         "COMPARE_SCRIPT" => File.join(ROOT, "performance/compare.rb"),
         "BASE_REF" => "v4.21.0",
@@ -246,7 +296,7 @@ class BenchmarkWorkflowTest < Minitest::Test
     )
 
     assert_equal(exitstatus, status.exitstatus, "#{stdout}\n#{stderr}")
-    assert_equal(6, Dir[File.join(@directory, "tmp/performance/{base,head}/*.json")].size)
+    assert_equal(12, Dir[File.join(@directory, "tmp/performance/{base,head}/*.json")].size)
     assert_equal(read("summary.md"), read("tmp/performance/report.md"))
     assert_includes(read("tmp/performance/report.md"), "Base: `v4.21.0`; head: `merge-sha`")
     assert_includes(read("tmp/performance/report.md"), "| Scenario | Base ratio | Head ratio |")
@@ -312,8 +362,9 @@ class BenchmarkWorkflowTest < Minitest::Test
 
   def run_step(job, name, env: {})
     configuration = step(job, name)
+    step_env = configuration.fetch("env", {}).to_h { |key, value| [key, value.to_s] }
     Open3.capture3(
-      @environment.merge(env),
+      @environment.merge(step_env.reject { |_key, value| value.include?("${{") }, env),
       "bash",
       "-e",
       "-o",

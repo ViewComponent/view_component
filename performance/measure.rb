@@ -8,7 +8,8 @@
 #   bundle exec ruby performance/measure.rb [OUTPUT_JSON]
 #
 # Set VIEW_COMPONENT_LIB to the `lib` directory of another checkout to measure
-# that version of ViewComponent with this checkout's dependencies and scenarios.
+# that version of ViewComponent with this checkout's scenarios. Also set
+# BUNDLE_GEMFILE to that checkout's Gemfile to use its dependencies.
 # PASSES (default 15), SAMPLE_SECONDS (default 0.1), and BOOT_COMPONENTS
 # (default 300) tune the run length.
 
@@ -116,6 +117,7 @@ measure = lambda do |name, reference, scenario|
     "iterations" => {"reference" => reference_iterations, "component" => scenario_iterations},
     "reference_ms" => median.call(samples.map(&:first)) * 1000,
     "component_ms" => median.call(samples.map(&:last)) * 1000,
+    "component_times_ms" => samples.map { |_reference_time, scenario_time| scenario_time * 1000 },
     "reference_allocations" => allocations.call(reference),
     "component_allocations" => allocations.call(scenario)
   }
@@ -276,6 +278,7 @@ Dir.mktmpdir do |root|
     "ratios" => ratios,
     "reference_ms" => median.call(samples.map { |sample| sample["rest"]["seconds"] }) * 1000,
     "component_ms" => median.call(samples.map { |sample| sample["view_component"]["seconds"] }) * 1000,
+    "component_times_ms" => samples.map { |sample| sample["view_component"]["seconds"] * 1000 },
     "reference_allocations" => median.call(samples.map { |sample| sample["rest"]["allocations"] }),
     "component_allocations" => median.call(samples.map { |sample| sample["view_component"]["allocations"] })
   }
@@ -314,6 +317,7 @@ Dir.mktmpdir do |root|
     "iterations" => {"reference" => reference_run["iterations"], "component" => component_run["iterations"]},
     "reference_ms" => median.call(reference_samples.map { |sample| sample["seconds"] }) * 1000,
     "component_ms" => median.call(component_samples.map { |sample| sample["seconds"] }) * 1000,
+    "component_times_ms" => component_samples.map { |sample| sample["seconds"] * 1000 },
     "reference_allocations" => median.call(reference_samples.map { |sample| sample["allocations"] }),
     "component_allocations" => median.call(component_samples.map { |sample| sample["allocations"] })
   }
@@ -336,6 +340,10 @@ output = {
   "view_component" => ViewComponent::VERSION::STRING,
   "view_component_lib" => view_component_lib,
   "git_sha" => git_sha.empty? ? nil : git_sha,
+  "gems" => Gem.loaded_specs.sort.to_h { |name, spec|
+    revision = spec.source.revision if spec.respond_to?(:source) && spec.source.respond_to?(:revision)
+    [name, revision ? "#{spec.version} (#{revision[0, 12]})" : spec.version.to_s]
+  },
   "passes" => passes,
   "scenarios" => results
 }

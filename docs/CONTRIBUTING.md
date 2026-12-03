@@ -110,9 +110,9 @@ bundle exec appraisal rails-8.0 rake
 
 ### Performance
 
-CI compares each pull request against its base branch on Rails 8.1 and Rails main. For each rendering scenario in `performance/measure.rb`, it divides the component render time by the render time of an equivalent partial. It also measures cold component digests relative to cold partial digests, clearing Action View's digest caches and using a new lookup context for every call.
+CI compares each pull request against its base branch on Rails 8.1 and Rails main, measuring the base with its own dependencies so dependency updates are compared too. The report lists any dependency changes. For each rendering scenario in `performance/measure.rb`, it divides the component render time by the render time of an equivalent partial. It also measures cold component digests relative to cold partial digests, clearing Action View's digest caches and using a new lookup context for every call.
 
-The digest and boot scenarios use 300 generated ERB components and 300 generated Slim components. Each renders another component and includes a shared helper that references multiple components, exercising overlapping and cyclic dependencies. The boot scenario divides the time spent in ViewComponent (requiring it, loading components, compiling them, and precomputing digests) by the rest of boot. CI fails if any scenario's ratio is more than 5% higher than the baseline's ratio.
+The digest and boot scenarios use 300 generated ERB components and 300 generated Slim components. Each renders another component and includes a shared helper that references multiple components, exercising overlapping and cyclic dependencies. The boot scenario divides the time spent in ViewComponent (requiring it, loading components, compiling them, and precomputing digests) by the rest of boot. CI fails if any scenario's ratio is more than 5% higher than the baseline's ratio. Ratios cancel out runner noise but miss changes, such as dependency updates, that slow components and partials alike, so CI also fails if any scenario's absolute component time, measured on the same runner, is more than 10% higher than the baseline's.
 
 The executor scenario runs empty `app.executor.wrap` jobs on four threads in development with template caching disabled and the polling file watcher. It uses the generated components plus 600 model directories and compares against Rails without ViewComponent, catching template scans on executor-only paths such as Action Cable broadcasts.
 
@@ -122,7 +122,8 @@ To run the comparison locally:
 
 ```command
 git worktree add tmp/base main
-VIEW_COMPONENT_LIB=tmp/base/lib bundle exec ruby performance/measure.rb tmp/performance/base.json
+BUNDLE_GEMFILE=tmp/base/Gemfile bundle install
+BUNDLE_GEMFILE=tmp/base/Gemfile VIEW_COMPONENT_LIB=tmp/base/lib bundle exec ruby performance/measure.rb tmp/performance/base.json
 bundle exec ruby performance/measure.rb tmp/performance/head.json
 bundle exec ruby performance/compare.rb tmp/performance/base.json tmp/performance/head.json
 ```

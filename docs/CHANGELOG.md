@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Benchmark pull requests against the base branch's dependencies and compare absolute component times to catch performance regressions from dependency updates, and run more benchmark processes to reduce noise.
+
+    *Joel Hawksley*
+
 * Enable all Herb lint rules, template formatting, Tailwind class sorting, and editor support for development.
 
     *Joel Hawksley*
