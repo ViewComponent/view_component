@@ -299,10 +299,10 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    reactionview (0.6.1)
+    reactionview (0.6.2)
       actionview (>= 7.0)
       cruise (>= 0.3.0)
-      herb (>= 0.11.2)
+      herb (>= 0.11.3)
       websocket (~> 1.2)
     redis (5.4.1)
       redis-client (>= 0.22.0)
