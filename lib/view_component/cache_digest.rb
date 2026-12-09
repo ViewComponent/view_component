@@ -190,7 +190,7 @@ module ViewComponent
         [
           component_paths(components),
           (partials_rendered_by(component_calls, name, &tracker) - partials_rendered_by(other_calls, name, &tracker)) |
-            unresolved_partials_rendered_by(other_calls, name, view_paths)
+            unresolved_partials_rendered_by(other_calls, name, view_paths, &tracker)
         ]
       end
 
@@ -446,16 +446,17 @@ module ViewComponent
       # Partials the given tracker, or Action View's render parser, finds in
       # the given calls. Calls are tracked together rather than once per call.
       # Blocks are left out, as any renders inside them are calls of their own.
-      def partials_rendered_by(calls, name)
-        return [] if calls.empty?
-
+      def partials_rendered_by(calls, name, &tracker)
         sources = calls.map { |call| "#{call.name}(#{call.arguments&.slice})" }
-        block_given? ? yield(sources) : partial_paths_in(sources.join("\n"), name)
+        partial_paths_in(sources, name, &tracker)
       end
 
-      def partial_paths_in(source, name)
+      def partial_paths_in(sources, name)
+        return [] if sources.empty?
+        return yield(sources) if block_given?
+
         RENDER_PARSER
-          .new(name, source)
+          .new(name, sources.join("\n"))
           .render_calls
           .map { |path| path.gsub(%r{/_}, "/") }
           .uniq
@@ -465,7 +466,7 @@ module ViewComponent
       # such as `render UI.button`. Keep Action View's guess only if it resolves,
       # without executing application methods to discover what they return.
       # Interpolated paths are discarded if Rails cannot expand their wildcards.
-      def unresolved_partials_rendered_by(calls, name, view_paths)
+      def unresolved_partials_rendered_by(calls, name, view_paths, &tracker)
         targets = calls.flat_map { |call| render_targets(call) }
         literal, dynamic = targets.partition do |target|
           target.is_a?(Prism::StringNode) || target.is_a?(Prism::InterpolatedStringNode)
@@ -474,18 +475,18 @@ module ViewComponent
         interpolated = literal.grep(Prism::InterpolatedStringNode)
         unresolved = []
         if interpolated.any?
-          paths = partial_paths_in(interpolated.map { |target| "render(#{target.slice})" }.join("\n"), name)
+          paths = partial_paths_in(interpolated.map { |target| "render(#{target.slice})" }, name)
           # Rails expands only directory wildcards with a literal prefix.
           # Older parsers can return truncated paths without any wildcard.
           unresolved = paths.reject { |path| path.match?(%r{\A[^*]+/\*\z}) }
           static = literal.grep(Prism::StringNode)
-          unresolved -= partial_paths_in(static.map { |target| "render(#{target.slice})" }.join("\n"), name)
+          unresolved -= partial_paths_in(static.map { |target| "render(#{target.slice})" }, name)
         end
 
         return unresolved unless view_paths && dynamic.any?
 
-        inferred = partial_paths_in(dynamic.map { |target| "render(#{target.slice})" }.join("\n"), name)
-        declared = partial_paths_in(literal.map { |target| "render(#{target.slice})" }.join("\n"), name)
+        inferred = partial_paths_in(dynamic.map { |target| "render(#{target.slice})" }, name, &tracker)
+        declared = partial_paths_in(literal.map { |target| "render(#{target.slice})" }, name, &tracker)
         finder = ActionView::LookupContext.new(view_paths, variants: :any, locale: I18n.available_locales)
 
         unresolved |
