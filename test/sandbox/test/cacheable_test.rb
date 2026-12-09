@@ -1288,6 +1288,7 @@ class CacheableTest < ViewComponent::TestCase
   def test_unresolved_dynamic_partial_dependencies_are_discarded
     sources = [
       "render UI.button(label: 'Save')",
+      "render ViewComponent::CacheDigest.button(:save)",
       "render(::UI.button)",
       "render_to_string UI.cancel_button",
       "render partial: UI.button",

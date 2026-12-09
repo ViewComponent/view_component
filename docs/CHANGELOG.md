@@ -10,6 +10,8 @@ nav_order: 6
 
 ## main
 
+* Fix spurious missing-template digest errors for ERB renders of namespaced factory methods with Rails' regex tracker.
+
 * Benchmark pull requests against the base branch's dependencies and compare absolute component times to catch performance regressions from dependency updates, and run more benchmark processes to reduce noise.
 
     *Joel Hawksley*
