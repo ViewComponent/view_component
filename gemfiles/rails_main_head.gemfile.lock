@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: dde4894f1af1121ea65e48d9abd5a8469d4b80e5
+  revision: 582a610e9ec2b882cc00e4d062203da885c28e5d
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -120,7 +120,7 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.19)
+    action_text-trix (2.1.20)
       railties
     addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
@@ -140,7 +140,7 @@ GEM
       tty-link (>= 0.2)
     base64 (0.3.0)
     benchmark-ips (2.15.1)
-    better_html (2.2.0)
+    better_html (2.2.1)
       actionview (>= 7.0)
       activesupport (>= 7.0)
       ast (~> 2.0)
@@ -163,12 +163,12 @@ GEM
     crass (1.0.9)
     cruise (0.3.0)
     csv (3.3.7)
-    cuprite (0.22)
+    cuprite (1.0)
       capybara (~> 3.0)
-      ferrum (~> 0.22.0)
+      ferrum (~> 1.0)
     date (3.6.0)
     diff-lcs (1.6.2)
-    drb (2.2.3)
+    drb (2.3.0)
     dry-initializer (3.2.0)
     erb (6.1.0)
     erb_lint (0.9.0)
@@ -179,20 +179,20 @@ GEM
       rubocop (>= 1)
       smart_properties
     erubi (1.13.1)
-    ferrum (0.22.0)
-      addressable (~> 2.5)
+    ferrum (1.0.0)
+      addressable (~> 2.10)
       base64 (~> 0.2)
-      concurrent-ruby (~> 1.1)
-      websocket-driver (~> 0.7)
+      concurrent-ruby (~> 1.3, >= 1.3.7)
+      websocket-driver (~> 0.9, >= 0.9.1)
     ffi (1.17.4)
-    globalid (1.4.0)
+    globalid (1.5.0)
       activesupport (>= 6.1)
     haml (7.5.2)
       prism (>= 1.1.0)
       temple (>= 0.8.2)
       thor
       tilt
-    herb (0.11.2)
+    herb (0.11.3)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.5)
@@ -257,16 +257,16 @@ GEM
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
-    prism (2.1.0)
+    prism (2.2.0)
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
       rack
-    psych (5.5.1)
+    psych (5.5.2)
       date
       stringio
     public_suffix (7.1.0)
-    puma (8.1.4)
+    puma (8.2.0)
       nio4r (~> 2.0)
     racc (1.8.1)
     rack-session (2.1.2)
@@ -295,10 +295,10 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    reactionview (0.6.1)
+    reactionview (0.6.2)
       actionview (>= 7.0)
       cruise (>= 0.3.0)
-      herb (>= 0.11.2)
+      herb (>= 0.11.3)
       websocket (~> 1.2)
     redis (5.4.1)
       redis-client (>= 0.22.0)
