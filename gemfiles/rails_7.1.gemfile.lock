@@ -207,7 +207,7 @@ GEM
     minitest-strict (1.0.1)
       minitest (>= 5.21, < 7)
     mutex_m (0.3.0)
-    net-imap (0.6.8)
+    net-imap (0.6.9)
       date
       net-protocol
     net-pop (0.1.2)
@@ -409,7 +409,7 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
-    yard (0.9.46)
+    yard (0.9.47)
     yard-activesupport-concern (0.0.1)
       yard (>= 0.8)
     yard-lint (1.8.0)
