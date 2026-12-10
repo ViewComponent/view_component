@@ -10,6 +10,8 @@ nav_order: 6
 
 ## main
 
+* Fix configuration documentation generation with YARD 0.9.47 and shorten the Primer ViewComponents CI checkout path to fit Unix socket limits.
+
 * Fix spurious missing-template digest errors for ERB renders of namespaced factory methods with Rails' regex tracker.
 
 * Benchmark pull requests against the base branch's dependencies and compare absolute component times to catch performance regressions from dependency updates, and run more benchmark processes to reduce noise.
