@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: 582a610e9ec2b882cc00e4d062203da885c28e5d
+  revision: bdeba1d7380123ca3b4aba5ce247f049b3f5b558
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -234,7 +234,7 @@ GEM
     minitest-mock (5.27.0)
     minitest-strict (1.0.1)
       minitest (>= 5.21, < 7)
-    net-imap (0.6.8)
+    net-imap (0.6.9)
       date
       net-protocol
     net-pop (0.1.2)
@@ -416,7 +416,7 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
-    yard (0.9.46)
+    yard (0.9.47)
     yard-activesupport-concern (0.0.1)
       yard (>= 0.8)
     yard-lint (1.15.0)
@@ -474,4 +474,4 @@ RUBY VERSION
   ruby 4.1.0.dev
 
 BUNDLED WITH
-  4.1.1
+  4.1.2
