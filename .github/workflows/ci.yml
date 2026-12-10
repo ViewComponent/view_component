@@ -225,7 +225,7 @@ jobs:
             tasks: test:accessibility
     defaults:
       run:
-        working-directory: primer_view_components
+        working-directory: pvc
     env:
       VIEW_COMPONENT_PATH: ../view_component
       RAILS_VERSION: '8.1.0'
@@ -233,7 +233,8 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         repository: 'primer/view_components'
-        path: 'primer_view_components'
+        # Primer's tests create Unix sockets under the checkout.
+        path: 'pvc'
         ref: 'main'
         persist-credentials: false
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -244,7 +245,7 @@ jobs:
       uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
       with:
         ruby-version: 4.0
-        working-directory: 'primer_view_components'
+        working-directory: 'pvc'
     - name: Resolve Primer dependencies against this checkout
       run: bundle lock
     - name: Cache Ruby gems
@@ -252,14 +253,14 @@ jobs:
       with:
         ruby-version: 4.0
         bundler-cache: true
-        working-directory: 'primer_view_components'
+        working-directory: 'pvc'
     - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
       with:
         node-version: 22
         cache: 'npm'
         cache-dependency-path: |
-          primer_view_components/package-lock.json
-          primer_view_components/demo/package-lock.json
+          pvc/package-lock.json
+          pvc/demo/package-lock.json
     - name: Set up Chrome 156
       id: chrome
       run: |

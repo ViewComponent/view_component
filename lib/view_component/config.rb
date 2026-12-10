@@ -228,10 +228,9 @@ module ViewComponent
       #
 
       # @!attribute instrumentation_enabled
-      #
-      # @return [Boolean]
-      # Whether ActiveSupport notifications are enabled.
-      # Defaults to `false`.
+      #   Whether ActiveSupport notifications are enabled.
+      #   Defaults to `false`.
+      #   @return [Boolean]
 
       def default_preview_paths
         (default_rails_preview_paths + default_rails_engines_preview_paths).uniq
