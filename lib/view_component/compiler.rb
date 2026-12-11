@@ -76,7 +76,8 @@ module ViewComponent
       @templates.map do |template|
         source_line = template.inline_call? ? 1 : template.send(:lineno) - 2
         [template.path || @component.identifier, template.precompiled_source, source_line]
-      end << [@component.identifier, precompiled_render_template_source]
+      end <<
+        [@component.identifier, precompiled_render_template_source]
     end
 
     # @param requested_details [ActionView::TemplateDetails::Requested] i.e. locales, formats, variants
@@ -202,9 +203,12 @@ module ViewComponent
           #{template.safe_method_call}
         RUBY
       else
-        calls = @templates.each_with_index.map do |template, index|
-          "when #{index}\n#{template.safe_method_call}"
-        end.join("\n")
+        calls = @templates
+          .each_with_index
+          .map do |template, index|
+            "when #{index}\n#{template.safe_method_call}"
+          end
+          .join("\n")
 
         body = <<~RUBY
           @current_template = #{compiler}.find_templates_for(details).first

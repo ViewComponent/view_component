@@ -42,6 +42,7 @@ module ViewComponent
     initializer "view_component.precompiled_template_cache" do |app|
       if app.config.view_component.precompiled_templates_dir.present?
         require "view_component/precompiled_template_cache"
+
       end
     end
 
@@ -116,8 +117,11 @@ module ViewComponent
               ViewComponent::CacheDigest.retaining_compiled_sources do
                 application = Rails.application
                 if application.config.view_component.precompiled_templates_dir.present?
-                  PrecompiledTemplateCache.install!(application) if PrecompiledTemplateCache.runtime_enabled?(application)
+                  if PrecompiledTemplateCache.runtime_enabled?(application)
+                    PrecompiledTemplateCache.install!(application)
+                  end
                 end
+
                 components.each(&:__vc_compile)
 
                 if ActionView::Base.cache_template_loading

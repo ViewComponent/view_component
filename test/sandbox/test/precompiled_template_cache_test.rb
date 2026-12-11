@@ -26,6 +26,8 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     end
 
     assert_equal(expected_output, render_inline(component.new).to_html)
+  ensure
+    component&.__vc_compile(force: true)
   end
 
   def test_fingerprint_changes_when_template_source_changes
@@ -75,6 +77,8 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     RubyVM::InstructionSequence.compile(generated_source, source_path, source_path, source_line).eval
 
     assert_equal(expected_location, component.instance_method(template.call_method_name).source_location)
+  ensure
+    component&.__vc_compile(force: true)
   end
 
   def test_stale_fingerprint_falls_back_to_normal_compilation
@@ -82,23 +86,25 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component.__vc_compile
     compiler = component.__vc_compiler
     cache = ViewComponent::PrecompiledTemplateCache
-    previous_manifest = cache.instance_variable_get(:@manifest)
-    cache.instance_variable_set(:@manifest, {
+    state = cache.send(:state)
+    previous_manifest = state[:manifest]
+    state[:manifest] = {
       "components" => {
         component.name => {
           "fingerprint" => "stale",
           "artifacts" => []
         }
       }
-    })
+    }
 
     cache.stub(:runtime_enabled?, true) do
       cache.stub(:bootsnap_supported?, true) do
         refute(cache.load(component, compiler.send(:templates)))
       end
     end
+
   ensure
-    cache&.instance_variable_set(:@manifest, previous_manifest)
+    state[:manifest] = previous_manifest if state
   end
 
   def test_runtime_cache_is_limited_to_production_with_eager_loading_and_class_caching
