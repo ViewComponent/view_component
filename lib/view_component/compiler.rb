@@ -44,6 +44,10 @@ module ViewComponent
           return false
         end
 
+        precompiled = !force &&
+          defined?(PrecompiledTemplateCache) &&
+          PrecompiledTemplateCache.load(@component, @templates)
+
         @component.__vc_build_collection_arguments
 
         if raise_errors
@@ -51,7 +55,11 @@ module ViewComponent
           @component.__vc_validate_collection_parameter!
         end
 
-        define_render_template_for
+        if precompiled
+          update_descendant_render_template_calls
+        else
+          define_render_template_for
+        end
 
         @component.__vc_cache_output = @component.__vc_caches_output?
 
@@ -62,6 +70,14 @@ module ViewComponent
 
         @component.after_compile
       end
+    end
+
+    def precompiled_artifacts
+      @templates.map do |template|
+        source_line = template.inline_call? ? 1 : template.send(:lineno) - 2
+        [template.path || @component.identifier, template.precompiled_source, source_line]
+      end <<
+        [@component.identifier, precompiled_render_template_source]
     end
 
     # @param requested_details [ActionView::TemplateDetails::Requested] i.e. locales, formats, variants
@@ -79,6 +95,10 @@ module ViewComponent
       end
 
       filtered_templates
+    end
+
+    def template_index(template)
+      @templates.index(template)
     end
 
     # Formats the component has templates for. Inline templates and `#call`
@@ -161,12 +181,51 @@ module ViewComponent
       )
       @component.define_method(:render_template_for, methods.instance_method(:render_template_for))
 
+      update_descendant_render_template_calls
+    end
+
+    def update_descendant_render_template_calls
       # Descendants retain these unbound methods for render_parent.
       render_method = @component.instance_method(:render_template_for)
       @component.descendants.each do |descendant|
         ancestor_calls = descendant.instance_variable_get(:@__vc_ancestor_calls)
         ancestor_calls&.map! { |call| (call.owner == @component) ? render_method : call }
       end
+    end
+
+    def precompiled_render_template_source
+      compiler = "::#{@component.name}.__vc_compiler"
+
+      if @templates.one?
+        template = @templates.first
+        body = <<~RUBY
+          @current_template = #{compiler}.find_templates_for(details).first
+          #{template.safe_method_call}
+        RUBY
+      else
+        calls = @templates
+          .each_with_index
+          .map do |template, index|
+            "when #{index}\n#{template.safe_method_call}"
+          end
+          .join("\n")
+
+        body = <<~RUBY
+          @current_template = #{compiler}.find_templates_for(details).first
+          case #{compiler}.template_index(@current_template)
+          #{calls}
+          else
+            raise ViewComponent::MissingTemplateError.new(self.class.name, @lookup_context)
+          end
+        RUBY
+      end
+
+      <<~RUBY
+        silence_redefinition_of_method(:render_template_for)
+        def render_template_for(details)
+          #{body}
+        end
+      RUBY
     end
 
     def template_errors

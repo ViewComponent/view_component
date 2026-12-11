@@ -122,8 +122,18 @@ module ViewComponent
         :inline_call
       end
 
+      def source
+        nil
+      end
+
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
+      end
+
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}
+        RUBY
       end
 
       def safe_method_call
@@ -141,6 +151,8 @@ module ViewComponent
     end
 
     class Inherited < InlineCall
+      delegate :source, to: :@template
+
       def initialize(component:, template:)
         super(component: component, method_name: template.call_method_name, defined_on_self: false)
         @details = template.details
@@ -150,6 +162,12 @@ module ViewComponent
 
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@template.safe_method_name))
+      end
+
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{@template.safe_method_name.to_sym.inspect}
+        RUBY
       end
     end
 
@@ -169,6 +187,16 @@ module ViewComponent
       # rubocop:enable Style/EvalWithLocation
 
       @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
+    end
+
+    def precompiled_source
+      <<~RUBY
+        silence_redefinition_of_method(#{call_method_name.inspect})
+        def #{call_method_name}
+          #{compiled_source}
+        end
+        alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}
+      RUBY
     end
 
     def coverage_running?
