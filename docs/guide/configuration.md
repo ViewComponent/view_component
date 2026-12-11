@@ -18,8 +18,12 @@ end
 
 For a list of available options, see [/api](/api#configuration).
 
-## Template caching with Bootsnap
+## Precompiling templates with Bootsnap
 
-In production with eager loading, class caching, and Bootsnap's Ruby compile cache enabled, ViewComponent automatically caches generated template methods alongside Bootsnap's cache. No configuration or separate precompile command is needed. The first boot populates the cache; subsequent boots reuse it, regenerating templates when their source changes.
+Run this task at build time with eager loading, class caching, and Bootsnap's Ruby compile cache enabled:
 
-To warm the cache at build time, boot the Rails application in production and deploy the resulting cache. Bootsnap's standalone `precompile` command does not boot Rails or generate component templates.
+```sh
+RAILS_ENV=production bundle exec rake view_component:precompile
+```
+
+Deploy the resulting Bootsnap cache, including ViewComponent's generated Ruby files stored alongside it. No ViewComponent configuration is needed. Production boots load valid precompiled templates automatically under the same conditions. Missing or stale artifacts use the existing template compilation path without writing new artifacts.

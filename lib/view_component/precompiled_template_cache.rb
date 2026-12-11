@@ -45,30 +45,43 @@ module ViewComponent
         return false unless runtime_enabled?
         return false unless component.name
 
-        directory = artifact_directory.join(Digest::SHA256.hexdigest(component.name), fingerprint(component, templates))
-        artifacts = (0..templates.length).map { |index| directory.join("#{index}.rb") }
-        unless artifacts.all?(&:file?)
-          component.__vc_compiler.precompiled_artifacts.each_with_index do |(_, source), index|
-            path = artifacts[index]
-            write_atomically(path, wrap_source(component, source)) unless path.file?
-          end
-        end
+        artifacts = artifact_paths(component, templates)
+        return false unless artifacts.all?(&:file?)
 
-        artifacts.each_with_index do |path, index|
-          source_path = (index == templates.length) ? component.identifier : templates[index].path
-          source_path ||= component.identifier
-          source_line = if index == templates.length || templates[index].inline_call?
-            1
-          else
-            templates[index].send(:lineno) - 2
-          end
-
-          register_source_path(path, source_path, source_line)
-        end
-
+        register_source_paths(component, templates, artifacts)
         install_bootsnap_path_remapping
         artifacts.each { |path| require path.to_s }
         true
+      end
+
+      def precompile!
+        unless production_cacheable?(Rails.application)
+          raise "ViewComponent template precompilation requires production eager loading and class caching"
+        end
+
+        raise LoadError, "Bootsnap's ISeq compile cache must be enabled" unless bootsnap_supported?
+
+        components = ViewComponent::Base.descendants.reject(&:anonymous?)
+        components.each(&:__vc_compile)
+
+        components.each do |component|
+          next unless component.__vc_compiled?
+
+          compiler = component.__vc_compiler
+          templates = compiler.send(:templates)
+          artifacts = artifact_paths(component, templates)
+          compiler.precompiled_artifacts.each_with_index do |(_, source), index|
+            write_atomically(artifacts[index], wrap_source(component, source))
+          end
+
+          register_source_paths(component, templates, artifacts)
+          install_bootsnap_path_remapping
+          artifacts.each do |path|
+            unless Bootsnap::CompileCache::ISeq.precompile(path.to_s)
+              raise "Bootsnap could not precompile component template #{path}"
+            end
+          end
+        end
       end
 
       def fingerprint(component, templates)
@@ -151,6 +164,11 @@ module ViewComponent
         Pathname.new("#{Bootsnap::CompileCache::ISeq.cache_dir}-view-component").expand_path
       end
 
+      def artifact_paths(component, templates)
+        directory = artifact_directory.join(Digest::SHA256.hexdigest(component.name), fingerprint(component, templates))
+        (0..templates.length).map { |index| directory.join("#{index}.rb") }
+      end
+
       def wrap_source(component, source)
         <<~RUBY
           class ::#{component.name}
@@ -167,6 +185,15 @@ module ViewComponent
           File.expand_path(source_path),
           source_line
         ]
+      end
+
+      def register_source_paths(component, templates, artifacts)
+        artifacts.each_with_index do |path, index|
+          template = templates[index]
+          source_path = template&.path || component.identifier
+          source_line = (template && !template.inline_call?) ? template.send(:lineno) - 2 : 1
+          register_source_path(path, source_path, source_line)
+        end
       end
 
       def relative_path(path)
@@ -203,6 +230,7 @@ module ViewComponent
         Tempfile.create([".view-component-", ".tmp"], path.dirname) do |file|
           file.write(content)
           file.flush
+          file.chmod(0o666 & ~File.umask)
           File.rename(file.path, path)
         end
       end

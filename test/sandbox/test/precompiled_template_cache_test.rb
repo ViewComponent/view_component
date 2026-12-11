@@ -81,7 +81,7 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_load_generates_templates_on_a_cache_miss_and_reuses_them_on_a_hit
+  def test_load_only_uses_complete_build_time_artifacts
     component = CurrentTemplateComponent
     component.__vc_compile
     compiler = component.__vc_compiler
@@ -94,18 +94,22 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
       cache.stub(:artifact_directory, directory) do
         cache.stub(:runtime_enabled?, true) do
           cache.stub(:install_bootsnap_path_remapping, nil) do
-            assert(cache.load(component, templates))
-            artifacts = directory.glob("**/*.rb")
-            assert_equal(templates.length + 1, artifacts.length)
-            assert_equal(expected_output, render_inline(component.new).to_html)
+            refute(cache.load(component, templates))
+            assert_empty(directory.children)
 
-            compiler.stub(:precompiled_artifacts, -> { flunk("regenerated cached templates") }) do
-              assert(cache.load(component, templates))
+            artifacts = cache.send(:artifact_paths, component, templates)
+            compiler.precompiled_artifacts.each_with_index do |(_, source), index|
+              cache.send(:write_atomically, artifacts[index], "class ::#{component.name}\n#{source}\nend\n")
             end
 
-            File.delete(artifacts.first)
-            assert(cache.load(component, templates))
-            assert(artifacts.first.file?)
+            compiler.stub(:precompiled_artifacts, -> { flunk("generated templates at runtime") }) do
+              assert(cache.load(component, templates))
+              assert_equal(expected_output, render_inline(component.new).to_html)
+
+              File.delete(artifacts.first)
+              refute(cache.load(component, templates))
+              refute(artifacts.first.file?)
+            end
           end
         end
       end
@@ -115,7 +119,7 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_load_regenerates_templates_when_the_fingerprint_changes
+  def test_load_does_not_regenerate_stale_templates
     component = CurrentTemplateComponent
     component.__vc_compile
     compiler = component.__vc_compiler
@@ -126,16 +130,17 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
       directory = Pathname.new(path).realpath
       cache.stub(:artifact_directory, directory) do
         cache.stub(:runtime_enabled?, true) do
-          cache.stub(:install_bootsnap_path_remapping, nil) do
-            assert(cache.load(component, templates))
-            original_artifacts = directory.glob("**/*.rb")
+          original_artifacts = cache.send(:artifact_paths, component, templates)
+          compiler.precompiled_artifacts.each_with_index do |(_, source), index|
+            cache.send(:write_atomically, original_artifacts[index], "class ::#{component.name}\n#{source}\nend\n")
+          end
+
+          compiler.stub(:precompiled_artifacts, -> { flunk("generated stale templates at runtime") }) do
             cache.stub(:fingerprint, "changed") do
-              assert(cache.load(component, templates))
+              refute(cache.load(component, templates))
             end
 
-            new_artifacts = directory.glob("**/*.rb") - original_artifacts
-            assert_equal(templates.length + 1, new_artifacts.length)
-            assert(new_artifacts.all? { |artifact| $LOADED_FEATURES.include?(artifact.to_s) })
+            assert_equal(original_artifacts.sort, directory.glob("**/*.rb").sort)
           end
         end
       end
@@ -143,6 +148,21 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
 
   ensure
     component&.__vc_compile(force: true)
+  end
+
+  def test_build_task_requires_production_caching_and_bootsnap
+    cache = ViewComponent::PrecompiledTemplateCache
+    cache.stub(:production_cacheable?, false) do
+      error = assert_raises(RuntimeError) { cache.precompile! }
+      assert_match("requires production eager loading and class caching", error.message)
+    end
+
+    cache.stub(:production_cacheable?, true) do
+      cache.stub(:bootsnap_supported?, false) do
+        error = assert_raises(LoadError) { cache.precompile! }
+        assert_match("Bootsnap's ISeq compile cache must be enabled", error.message)
+      end
+    end
   end
 
   def test_runtime_cache_requires_bootsnap_bytecode_caching
