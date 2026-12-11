@@ -81,69 +81,61 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_stale_fingerprint_falls_back_to_normal_compilation
+  def test_load_generates_templates_on_a_cache_miss_and_reuses_them_on_a_hit
     component = CurrentTemplateComponent
     component.__vc_compile
     compiler = component.__vc_compiler
+    expected_output = render_inline(component.new).to_html
     cache = ViewComponent::PrecompiledTemplateCache
-    state = cache.send(:state)
-    previous_manifest = state[:manifest]
-    state[:manifest] = {
-      "components" => {
-        component.name => {
-          "fingerprint" => "stale",
-          "artifacts" => []
-        }
-      }
-    }
+    templates = compiler.send(:templates)
 
-    cache.stub(:runtime_enabled?, true) do
-      refute(cache.load(component, compiler.send(:templates)))
+    Dir.mktmpdir do |path|
+      directory = Pathname.new(path).realpath
+      cache.stub(:artifact_directory, directory) do
+        cache.stub(:runtime_enabled?, true) do
+          cache.stub(:install_bootsnap_path_remapping, nil) do
+            assert(cache.load(component, templates))
+            artifacts = directory.glob("**/*.rb")
+            assert_equal(templates.length + 1, artifacts.length)
+            assert_equal(expected_output, render_inline(component.new).to_html)
+
+            compiler.stub(:precompiled_artifacts, -> { flunk("regenerated cached templates") }) do
+              assert(cache.load(component, templates))
+            end
+
+            File.delete(artifacts.first)
+            assert(cache.load(component, templates))
+            assert(artifacts.first.file?)
+          end
+        end
+      end
     end
 
   ensure
-    state[:manifest] = previous_manifest if state
+    component&.__vc_compile(force: true)
   end
 
-  def test_loads_generated_files_from_the_default_directory_only_if_all_are_present
+  def test_load_regenerates_templates_when_the_fingerprint_changes
     component = CurrentTemplateComponent
     component.__vc_compile
     compiler = component.__vc_compiler
     templates = compiler.send(:templates)
-    artifacts = ["template.rb", "dispatcher.rb"]
     cache = ViewComponent::PrecompiledTemplateCache
 
     Dir.mktmpdir do |path|
-      root = Pathname.new(path).realpath
-      directory = root.join("tmp/view_component")
-      FileUtils.mkdir_p(directory)
-      Rails.stub(:root, root) do
-        manifest = {
-          "version" => cache::MANIFEST_VERSION,
-          "components" => {
-            component.name => {
-              "fingerprint" => cache.fingerprint(component, templates),
-              "artifacts" => artifacts
-            }
-          }
-        }
-        directory.join("manifest.json").write(JSON.generate(manifest))
-        template, dispatcher = compiler.precompiled_artifacts.map { |_, source|
-          "class ::#{component.name}\n#{source}\nend\n"
-        }
-        directory.join(artifacts.first).write(template)
-
+      directory = Pathname.new(path).realpath
+      cache.stub(:artifact_directory, directory) do
         cache.stub(:runtime_enabled?, true) do
-          cache.stub(:state, {}) do
-            refute(cache.load(component, templates))
-            refute($LOADED_FEATURES.include?(directory.join(artifacts.first).to_s))
-
-            directory.join(artifacts.last).write(dispatcher)
-            cache.stub(:install_bootsnap_path_remapping, nil) do
+          cache.stub(:install_bootsnap_path_remapping, nil) do
+            assert(cache.load(component, templates))
+            original_artifacts = directory.glob("**/*.rb")
+            cache.stub(:fingerprint, "changed") do
               assert(cache.load(component, templates))
             end
 
-            assert($LOADED_FEATURES.include?(directory.join(artifacts.last).to_s))
+            new_artifacts = directory.glob("**/*.rb") - original_artifacts
+            assert_equal(templates.length + 1, new_artifacts.length)
+            assert(new_artifacts.all? { |artifact| $LOADED_FEATURES.include?(artifact.to_s) })
           end
         end
       end

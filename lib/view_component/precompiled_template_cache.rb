@@ -2,14 +2,13 @@
 
 require "digest"
 require "fileutils"
-require "json"
+require "pathname"
 require "tempfile"
 
 module ViewComponent
-  # Creates Ruby files for Bootsnap to precompile and loads them in production.
+  # Loads generated template methods through Bootsnap's Ruby compile cache.
   module PrecompiledTemplateCache
-    MANIFEST_VERSION = 1
-    MANIFEST_FILE = "manifest.json"
+    CACHE_VERSION = 2
 
     module SourceRemapping
       def input_to_storage(_, path)
@@ -44,23 +43,18 @@ module ViewComponent
 
       def load(component, templates)
         return false unless runtime_enabled?
+        return false unless component.name
 
-        unless state[:manifest]
-          state[:directory] = artifact_directory
-          state[:manifest] = read_manifest
+        directory = artifact_directory.join(Digest::SHA256.hexdigest(component.name), fingerprint(component, templates))
+        artifacts = (0..templates.length).map { |index| directory.join("#{index}.rb") }
+        unless artifacts.all?(&:file?)
+          component.__vc_compiler.precompiled_artifacts.each_with_index do |(_, source), index|
+            path = artifacts[index]
+            write_atomically(path, wrap_source(component, source)) unless path.file?
+          end
         end
 
-        component_cache = state[:manifest].dig("components", component.name)
-        return false unless component_cache
-        return false unless component_cache["fingerprint"] == fingerprint(component, templates)
-
-        artifacts = component_cache["artifacts"]
-        return false unless artifacts.length == templates.length + 1
-
-        directory = state.fetch(:directory)
-        return false unless artifacts.all? { |relative_path| directory.join(relative_path).file? }
-
-        artifacts.each_with_index do |relative_path, index|
+        artifacts.each_with_index do |path, index|
           source_path = (index == templates.length) ? component.identifier : templates[index].path
           source_path ||= component.identifier
           source_line = if index == templates.length || templates[index].inline_call?
@@ -69,56 +63,12 @@ module ViewComponent
             templates[index].send(:lineno) - 2
           end
 
-          register_source_path(relative_path, source_path, source_line)
+          register_source_path(path, source_path, source_line)
         end
 
         install_bootsnap_path_remapping
-        artifacts.each { |relative_path| require directory.join(relative_path).to_s }
+        artifacts.each { |path| require path.to_s }
         true
-      end
-
-      def precompile!
-        unless production_cacheable?(Rails.application)
-          raise "ViewComponent template precompilation requires production eager loading and class caching"
-        end
-
-        raise LoadError, "Bootsnap's ISeq compile cache must be enabled" unless bootsnap_supported?
-
-        directory = state[:directory] = artifact_directory
-        components = ViewComponent::Base.descendants.reject(&:anonymous?)
-        components.each(&:__vc_compile)
-
-        manifest = {"version" => MANIFEST_VERSION, "components" => {}}
-        source_paths = {}
-        components.each do |component|
-          next unless component.__vc_compiled?
-
-          compiler = component.__vc_compiler
-          artifacts = compiler.precompiled_artifacts.each_with_index.map do |(source_path, source, source_line), index|
-            relative_path = artifact_path(component, index)
-            path = directory.join(relative_path)
-            write_atomically(path, wrap_source(component, source))
-            source_paths[relative_path] = [source_path || component.identifier, source_line || 1]
-            relative_path
-          end
-
-          manifest["components"][component.name] = {
-            "fingerprint" => fingerprint(component, compiler.send(:templates)),
-            "artifacts" => artifacts
-          }
-        end
-
-        write_atomically(directory.join(MANIFEST_FILE), JSON.generate(manifest))
-        state[:manifest] = manifest
-        state[:source_paths] = {}
-        source_paths.each { |relative_path, (source_path, source_line)|
-          register_source_path(relative_path, source_path, source_line)
-        }
-        install_bootsnap_path_remapping
-
-        source_paths.each_key do |relative_path|
-          Bootsnap::CompileCache::ISeq.precompile(directory.join(relative_path).to_s)
-        end
       end
 
       def fingerprint(component, templates)
@@ -145,7 +95,7 @@ module ViewComponent
         Digest::SHA256.hexdigest(
           Marshal.dump(
             [
-              MANIFEST_VERSION,
+              CACHE_VERSION,
               ViewComponent::VERSION::STRING,
               Rails.version,
               RUBY_VERSION,
@@ -197,23 +147,8 @@ module ViewComponent
         defined?(Coverage) && Coverage.running?
       end
 
-      def read_manifest
-        path = state.fetch(:directory).join(MANIFEST_FILE)
-        return {} unless path.file?
-
-        manifest = JSON.parse(path.read)
-        return {} unless manifest["version"] == MANIFEST_VERSION
-
-        manifest
-      end
-
       def artifact_directory
-        Rails.root.join("tmp/view_component")
-      end
-
-      def artifact_path(component, index)
-        name = Digest::SHA256.hexdigest(component.name)
-        File.join(name, "#{index}.rb")
+        Pathname.new("#{Bootsnap::CompileCache::ISeq.cache_dir}-view-component").expand_path
       end
 
       def wrap_source(component, source)
@@ -224,11 +159,11 @@ module ViewComponent
         RUBY
       end
 
-      def register_source_path(relative_path, source_path, source_line)
+      def register_source_path(path, source_path, source_line)
         return unless source_path
 
         source_paths = state[:source_paths] ||= {}
-        source_paths[File.expand_path(state.fetch(:directory).join(relative_path))] = [
+        source_paths[File.expand_path(path)] = [
           File.expand_path(source_path),
           source_line
         ]

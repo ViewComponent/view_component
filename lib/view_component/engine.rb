@@ -10,10 +10,6 @@ module ViewComponent
   class Engine < Rails::Engine
     config.view_component = ViewComponent::Config.current
 
-    rake_tasks do
-      load File.expand_path("../tasks/view_component.rake", __dir__)
-    end
-
     initializer "view_component.cache_digest" do
       ViewComponent::CacheDigest.install!
     end

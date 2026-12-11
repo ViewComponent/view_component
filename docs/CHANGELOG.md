@@ -10,7 +10,7 @@ nav_order: 6
 
 ## main
 
-* Precompile component template methods with Bootsnap in production.
+* Automatically cache component template methods with Bootsnap in production.
 
 * Fix configuration documentation generation with YARD 0.9.47 and shorten the Primer ViewComponents CI checkout path to fit Unix socket limits.
 
