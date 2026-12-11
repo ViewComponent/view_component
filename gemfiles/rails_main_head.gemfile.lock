@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: bdeba1d7380123ca3b4aba5ce247f049b3f5b558
+  revision: e161052799860af757e4b9f604bc992269187d15
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -120,7 +120,7 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.20)
+    action_text-trix (2.1.21)
       railties
     addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
@@ -166,7 +166,7 @@ GEM
     cuprite (1.0)
       capybara (~> 3.0)
       ferrum (~> 1.0)
-    date (3.6.0)
+    date (3.7.0)
     diff-lcs (1.6.2)
     drb (2.3.0)
     dry-initializer (3.2.0)
@@ -195,7 +195,7 @@ GEM
     herb (0.11.3)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
-    io-console (0.9.5)
+    io-console (0.9.6)
     irb (1.19.0)
       pp (>= 0.6.0)
       prism (>= 1.3.0)
@@ -204,7 +204,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
-    json (3.2.0)
+    json (3.3.0)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
@@ -262,7 +262,7 @@ GEM
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
       rack
-    psych (5.5.2)
+    psych (5.5.3)
       date
       stringio
     public_suffix (7.1.0)
@@ -286,7 +286,7 @@ GEM
       nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
     rainbow (3.1.1)
     rake (13.4.2)
-    rbs (4.2.0)
+    rbs (4.3.0)
       logger
       prism (>= 1.6.0)
       tsort
@@ -302,7 +302,7 @@ GEM
       websocket (~> 1.2)
     redis (5.4.1)
       redis-client (>= 0.22.0)
-    redis-client (0.31.0)
+    redis-client (0.32.0)
       connection_pool
     regexp_parser (2.13.4)
     reline (0.7.0)
@@ -406,7 +406,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    uri (1.1.2)
+    uri (1.1.3)
     useragent (0.16.11)
     warning (1.6.0)
     websocket (1.2.11)
