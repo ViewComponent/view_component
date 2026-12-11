@@ -3,7 +3,6 @@
 require "digest"
 require "fileutils"
 require "json"
-require "pathname"
 require "tempfile"
 
 module ViewComponent
@@ -40,36 +39,27 @@ module ViewComponent
         return false unless Ractor.current == Ractor.main
 
         app ||= Rails.application if defined?(Rails)
-        app &&
-          defined?(Rails.env) &&
-          Rails.env.production? &&
-          app.config.eager_load &&
-          app.config.cache_classes &&
-          !coverage_running? &&
-          app.config.view_component.precompiled_templates_dir.present?
-      end
-
-      def install!(app = Rails.application)
-        return unless runtime_enabled?(app)
-        return unless bootsnap_supported?
-
-        state[:directory] = directory_for(app)
-        state[:manifest] = read_manifest
-        install_bootsnap_path_remapping
+        production_cacheable?(app) && bootsnap_supported?
       end
 
       def load(component, templates)
         return false unless runtime_enabled?
-        return false unless bootsnap_supported?
 
-        install! unless state[:manifest]
+        unless state[:manifest]
+          state[:directory] = artifact_directory
+          state[:manifest] = read_manifest
+        end
 
         component_cache = state[:manifest].dig("components", component.name)
         return false unless component_cache
         return false unless component_cache["fingerprint"] == fingerprint(component, templates)
-        return false unless component_cache["artifacts"].length == templates.length + 1
 
         artifacts = component_cache["artifacts"]
+        return false unless artifacts.length == templates.length + 1
+
+        directory = state.fetch(:directory)
+        return false unless artifacts.all? { |relative_path| directory.join(relative_path).file? }
+
         artifacts.each_with_index do |relative_path, index|
           source_path = (index == templates.length) ? component.identifier : templates[index].path
           source_path ||= component.identifier
@@ -83,20 +73,18 @@ module ViewComponent
         end
 
         install_bootsnap_path_remapping
-        directory = state.fetch(:directory)
         artifacts.each { |relative_path| require directory.join(relative_path).to_s }
         true
       end
 
       def precompile!
-        app = Rails.application
-        unless runtime_enabled?(app)
+        unless production_cacheable?(Rails.application)
           raise "ViewComponent template precompilation requires production eager loading and class caching"
         end
 
         raise LoadError, "Bootsnap's ISeq compile cache must be enabled" unless bootsnap_supported?
 
-        directory = state[:directory] = directory_for(app)
+        directory = state[:directory] = artifact_directory
         components = ViewComponent::Base.descendants.reject(&:anonymous?)
         components.each(&:__vc_compile)
 
@@ -182,6 +170,15 @@ module ViewComponent
 
       private
 
+      def production_cacheable?(app)
+        app &&
+          defined?(Rails.env) &&
+          Rails.env.production? &&
+          app.config.eager_load &&
+          app.config.cache_classes &&
+          !coverage_running?
+      end
+
       def state
         Ractor.current[:view_component_precompiled_templates] ||= {}
       end
@@ -202,12 +199,16 @@ module ViewComponent
 
       def read_manifest
         path = state.fetch(:directory).join(MANIFEST_FILE)
-        return {"components" => {}} unless path.file?
+        return {} unless path.file?
 
         manifest = JSON.parse(path.read)
-        raise "Unsupported ViewComponent precompiled template manifest" unless manifest["version"] == MANIFEST_VERSION
+        return {} unless manifest["version"] == MANIFEST_VERSION
 
         manifest
+      end
+
+      def artifact_directory
+        Rails.root.join("tmp/view_component")
       end
 
       def artifact_path(component, index)
@@ -231,11 +232,6 @@ module ViewComponent
           File.expand_path(source_path),
           source_line
         ]
-      end
-
-      def directory_for(app)
-        path = Pathname.new(app.config.view_component.precompiled_templates_dir)
-        path.absolute? ? path : app.root.join(path)
       end
 
       def relative_path(path)

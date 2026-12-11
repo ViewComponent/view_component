@@ -13,13 +13,11 @@ module ViewComponent
       assert_equal(@config.previews.controller, "ViewComponentsController")
       assert_equal(@config.previews.route, "/rails/view_components")
       assert_equal(@config.instrumentation_enabled, false)
-      assert_nil(@config.precompiled_templates_dir)
       assert_equal(@config.previews.paths, ["#{Rails.root}/test/components/previews"])
     end
 
     def test_setting_documented_options_does_not_raise
       @config.instrumentation_enabled = true
-      @config.precompiled_templates_dir = "tmp/view_component"
       @config.previews.controller = "MyPreviewController"
       @config.previews.route = "/my_previews"
       @config.previews.enabled = false
@@ -229,7 +227,7 @@ module ViewComponent
 
       assert_equal(
         "`config.view_component.instrumentaton_enabled` isn't a ViewComponent configuration option. " \
-          "Valid options are: generate, previews, instrumentation_enabled, precompiled_templates_dir.",
+          "Valid options are: generate, previews, instrumentation_enabled.",
         error.message
       )
     end

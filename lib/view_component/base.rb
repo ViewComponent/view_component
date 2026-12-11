@@ -719,7 +719,7 @@ module ViewComponent
       def inherited(child)
         # Compile so child will inherit compiled `call_*` template methods that
         # `compile` defines
-        __vc_compile unless defined?(PrecompiledTemplateCache) && PrecompiledTemplateCache.runtime_enabled?
+        __vc_compile
 
         # Give the child its own personal #render_template_for to protect against the case when
         # eager loading is disabled and the parent component is rendered before the child. In

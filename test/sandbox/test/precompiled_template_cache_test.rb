@@ -98,33 +98,92 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     }
 
     cache.stub(:runtime_enabled?, true) do
-      cache.stub(:bootsnap_supported?, true) do
-        refute(cache.load(component, compiler.send(:templates)))
-      end
+      refute(cache.load(component, compiler.send(:templates)))
     end
 
   ensure
     state[:manifest] = previous_manifest if state
   end
 
-  def test_runtime_cache_is_limited_to_production_with_eager_loading_and_class_caching
-    view_config = Struct.new(:precompiled_templates_dir).new("tmp/view_component")
-    config = Struct.new(:eager_load, :cache_classes, :view_component).new(true, true, view_config)
+  def test_loads_generated_files_from_the_default_directory_only_if_all_are_present
+    component = CurrentTemplateComponent
+    component.__vc_compile
+    compiler = component.__vc_compiler
+    templates = compiler.send(:templates)
+    artifacts = ["template.rb", "dispatcher.rb"]
+    cache = ViewComponent::PrecompiledTemplateCache
+
+    Dir.mktmpdir do |path|
+      root = Pathname.new(path).realpath
+      directory = root.join("tmp/view_component")
+      FileUtils.mkdir_p(directory)
+      Rails.stub(:root, root) do
+        manifest = {
+          "version" => cache::MANIFEST_VERSION,
+          "components" => {
+            component.name => {
+              "fingerprint" => cache.fingerprint(component, templates),
+              "artifacts" => artifacts
+            }
+          }
+        }
+        directory.join("manifest.json").write(JSON.generate(manifest))
+        template, dispatcher = compiler.precompiled_artifacts.map { |_, source|
+          "class ::#{component.name}\n#{source}\nend\n"
+        }
+        directory.join(artifacts.first).write(template)
+
+        cache.stub(:runtime_enabled?, true) do
+          cache.stub(:state, {}) do
+            refute(cache.load(component, templates))
+            refute($LOADED_FEATURES.include?(directory.join(artifacts.first).to_s))
+
+            directory.join(artifacts.last).write(dispatcher)
+            cache.stub(:install_bootsnap_path_remapping, nil) do
+              assert(cache.load(component, templates))
+            end
+
+            assert($LOADED_FEATURES.include?(directory.join(artifacts.last).to_s))
+          end
+        end
+      end
+    end
+
+  ensure
+    component&.__vc_compile(force: true)
+  end
+
+  def test_runtime_cache_requires_bootsnap_bytecode_caching
+    cache = ViewComponent::PrecompiledTemplateCache
+    config = Struct.new(:eager_load, :cache_classes).new(true, true)
     app = Struct.new(:config).new(config)
 
     Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
-      assert(ViewComponent::PrecompiledTemplateCache.runtime_enabled?(app))
+      cache.stub(:bootsnap_supported?, false) { refute(cache.runtime_enabled?(app)) }
+      cache.stub(:bootsnap_supported?, true) { assert(cache.runtime_enabled?(app)) }
+    end
+  end
 
-      config.eager_load = false
-      refute(ViewComponent::PrecompiledTemplateCache.runtime_enabled?(app))
+  def test_runtime_cache_is_limited_to_production_with_eager_loading_and_class_caching
+    cache = ViewComponent::PrecompiledTemplateCache
+    config = Struct.new(:eager_load, :cache_classes).new(true, true)
+    app = Struct.new(:config).new(config)
 
-      config.eager_load = true
-      config.cache_classes = false
-      refute(ViewComponent::PrecompiledTemplateCache.runtime_enabled?(app))
+    cache.stub(:bootsnap_supported?, true) do
+      Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("development")) do
+        refute(cache.runtime_enabled?(app))
+      end
 
-      config.cache_classes = true
-      Coverage.stub(:running?, true) do
-        refute(ViewComponent::PrecompiledTemplateCache.runtime_enabled?(app))
+      Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new("production")) do
+        config.eager_load = false
+        refute(cache.runtime_enabled?(app))
+
+        config.eager_load = true
+        config.cache_classes = false
+        refute(cache.runtime_enabled?(app))
+
+        config.cache_classes = true
+        Coverage.stub(:running?, true) { refute(cache.runtime_enabled?(app)) }
       end
     end
   end

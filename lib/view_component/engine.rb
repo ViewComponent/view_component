@@ -39,11 +39,9 @@ module ViewComponent
       end
     end
 
-    initializer "view_component.precompiled_template_cache" do |app|
-      if app.config.view_component.precompiled_templates_dir.present?
-        require "view_component/precompiled_template_cache"
+    initializer "view_component.precompiled_template_cache" do
+      require "view_component/precompiled_template_cache" if Rails.env.production?
 
-      end
     end
 
     initializer "view_component.enable_instrumentation" do |app|
@@ -115,13 +113,6 @@ module ViewComponent
               components = ViewComponent::Base.descendants.reject(&:anonymous?)
 
               ViewComponent::CacheDigest.retaining_compiled_sources do
-                application = Rails.application
-                if application.config.view_component.precompiled_templates_dir.present?
-                  if PrecompiledTemplateCache.runtime_enabled?(application)
-                    PrecompiledTemplateCache.install!(application)
-                  end
-                end
-
                 components.each(&:__vc_compile)
 
                 if ActionView::Base.cache_template_loading

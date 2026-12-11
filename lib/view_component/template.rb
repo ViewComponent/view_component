@@ -122,6 +122,10 @@ module ViewComponent
         :inline_call
       end
 
+      def source
+        nil
+      end
+
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
       end
@@ -147,6 +151,8 @@ module ViewComponent
     end
 
     class Inherited < InlineCall
+      delegate :source, to: :@template
+
       def initialize(component:, template:)
         super(component: component, method_name: template.call_method_name, defined_on_self: false)
         @details = template.details
