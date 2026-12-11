@@ -126,6 +126,12 @@ module ViewComponent
         @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
       end
 
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}
+        RUBY
+      end
+
       def safe_method_call
         <<~RUBY
           __vc_maybe_escape_html(#{super}) do
@@ -151,6 +157,12 @@ module ViewComponent
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@template.safe_method_name))
       end
+
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{@template.safe_method_name.to_sym.inspect}
+        RUBY
+      end
     end
 
     def compile_to_component
@@ -169,6 +181,16 @@ module ViewComponent
       # rubocop:enable Style/EvalWithLocation
 
       @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
+    end
+
+    def precompiled_source
+      <<~RUBY
+        silence_redefinition_of_method(#{call_method_name.inspect})
+        def #{call_method_name}
+          #{compiled_source}
+        end
+        alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}
+      RUBY
     end
 
     def coverage_running?

@@ -110,13 +110,14 @@ module ViewComponent
       def defaults
         options = Options.new(
           Options::ROOT_NAMESPACE,
-          %i[generate previews instrumentation_enabled],
+          %i[generate previews instrumentation_enabled precompiled_templates_dir],
           renamed: RENAMED_OPTIONS,
           removed: REMOVED_OPTIONS
         )
         options.generate = default_generate_options
         options.previews = default_previews_options
         options.instrumentation_enabled = false
+        options.precompiled_templates_dir = nil
         options
       end
 
@@ -231,6 +232,11 @@ module ViewComponent
       #   Whether ActiveSupport notifications are enabled.
       #   Defaults to `false`.
       #   @return [Boolean]
+      #
+      # @!attribute precompiled_templates_dir
+      #   Directory for generated component methods that Bootsnap precompiles.
+      #   Defaults to `nil`.
+      #   @return [String, Pathname, nil]
 
       def default_preview_paths
         (default_rails_preview_paths + default_rails_engines_preview_paths).uniq
