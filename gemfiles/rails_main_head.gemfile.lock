@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: e161052799860af757e4b9f604bc992269187d15
+  revision: 5a54730c20cb0802044c1a4753cfbae1d59c522e
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -257,7 +257,7 @@ GEM
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
-    prism (2.2.0)
+    prism (2.3.0)
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
