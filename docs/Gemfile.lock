@@ -256,7 +256,7 @@ GEM
     openssl (4.0.2)
     pathutil (0.16.2)
       forwardable-extended (~> 2.6)
-    prism (2.2.0)
+    prism (2.3.0)
     public_suffix (5.1.1)
     racc (1.8.1)
     rb-fsevent (0.11.2)
