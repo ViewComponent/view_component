@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Reduce allocations when setting slots: slot setters forward their arguments instead of collecting them into an Array and a Hash.
+
+    *Esteve Castells*
+
 * Reduce the overhead of rendering a component from another component's template: nested component renders share an empty locals Hash, and components answer `respond_to?(:render_in)` without scanning the controller delegates.
 
     *Esteve Castells*
