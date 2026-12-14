@@ -11,6 +11,19 @@ on:
       - main
 
 jobs:
+  bootsnap-sandbox:
+    name: Bootsnap precompilation
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+      with:
+        ruby-version: 4.0
+        bundler-cache: true
+    - name: Run build and boot integration test
+      run: bundle exec ruby test/bootsnap_sandbox/run.rb
   benchmark:
     if: always()
     needs: benchmark-rails
@@ -182,7 +195,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup Ruby
-      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
       with:
         ruby-version: ${{ matrix.ruby_version }}
         bundler-cache: true
@@ -292,7 +305,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup Ruby
-      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
       with:
         ruby-version: 4.0
         bundler-cache: true

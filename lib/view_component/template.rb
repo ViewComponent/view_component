@@ -9,6 +9,7 @@ module ViewComponent
     private_constant :ERB_NEWLINE_RAILS_VERSION
 
     DataWithSource = Struct.new(:format, :identifier, :short_identifier, :type)
+    Artifact = Data.define(:source_path, :source, :source_line)
 
     attr_reader :details, :path
 
@@ -122,8 +123,18 @@ module ViewComponent
         :inline_call
       end
 
+      def source
+        nil
+      end
+
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
+      end
+
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}
+        RUBY
       end
 
       def safe_method_call
@@ -141,6 +152,8 @@ module ViewComponent
     end
 
     class Inherited < InlineCall
+      delegate :source, to: :@template
+
       def initialize(component:, template:)
         super(component: component, method_name: template.call_method_name, defined_on_self: false)
         @details = template.details
@@ -151,6 +164,12 @@ module ViewComponent
       def compile_to_component
         @component.define_method(safe_method_name, @component.instance_method(@template.safe_method_name))
       end
+
+      def precompiled_source
+        <<~RUBY
+          alias_method #{safe_method_name.to_sym.inspect}, #{@template.safe_method_name.to_sym.inspect}
+        RUBY
+      end
     end
 
     def compile_to_component
@@ -158,17 +177,36 @@ module ViewComponent
 
       # rubocop:disable Style/EvalWithLocation
       @component.class_eval(
-        <<~RUBY,
-          def #{call_method_name}
-            #{compiled_source}
-          end
-        RUBY
+        method_definition_source,
         @path,
         lineno
       )
       # rubocop:enable Style/EvalWithLocation
 
       @component.define_method(safe_method_name, @component.instance_method(@call_method_name))
+    end
+
+    def precompiled_artifact
+      # Account for the class wrapper and silence_redefinition_of_method before the def.
+      source_line = inline_call? ? 1 : lineno - 2
+      source = "class ::#{@component.name}\n#{precompiled_source}\nend\n"
+      Artifact.new(path || @component.identifier, source, source_line)
+    end
+
+    def precompiled_source
+      [
+        "silence_redefinition_of_method(#{call_method_name.inspect})",
+        method_definition_source,
+        "alias_method #{safe_method_name.to_sym.inspect}, #{call_method_name.inspect}"
+      ].join("\n")
+    end
+
+    def method_definition_source
+      <<~RUBY
+        def #{call_method_name}
+          #{compiled_source}
+        end
+      RUBY
     end
 
     def coverage_running?
@@ -234,6 +272,9 @@ module ViewComponent
     end
 
     def compiled_source
+      precompiling = defined?(PrecompiledTemplateCache) && PrecompiledTemplateCache.building?
+      return @compiled_source if precompiling && defined?(@compiled_source)
+
       handler = details.handler_class
       original_source = source
       this_source = @component.strip_trailing_whitespace? ? original_source.rstrip : original_source
@@ -242,11 +283,10 @@ module ViewComponent
       format = self.format() || DEFAULT_FORMAT
       type = ActionView::Template::Types[format]
 
-      handler
-        .call(DataWithSource.new(format:, identifier: @path, short_identifier:, type:), this_source)
-        .tap do |compiled|
-          CacheDigest.compiled(handler, original_source, compiled)
-        end
+      compiled = handler.call(DataWithSource.new(format:, identifier: @path, short_identifier:, type:), this_source)
+      CacheDigest.compiled(handler, original_source, compiled)
+      @compiled_source = compiled if precompiling
+      compiled
     end
   end
 end

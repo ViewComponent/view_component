@@ -178,6 +178,7 @@ GEMS_NOT_LOADED_BY_TESTS = %w[
   appraisal
   appraisal-run
   audition
+  bootsnap
   erb_lint
   m
   rubocop-md

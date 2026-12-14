@@ -55,20 +55,21 @@ module ViewComponent
       def __vc_build_i18n_backend
         return if __vc_compiled?
 
-        # We need to load the translations files from the ancestors so a component
-        # can inherit translations from its parent and is able to overwrite them.
+        # Load translations from component ancestors so child components can override them.
         translation_files = ancestors.reverse_each.with_object([]) do |ancestor, files|
           if ancestor.is_a?(Class) && ancestor < ViewComponent::Base
             files.concat(ancestor.__vc_sidecar_files(TRANSLATION_EXTENSIONS))
           end
         end
 
-        # In development it will become nil if the translations file is removed
         self.__vc_i18n_backend = if translation_files.any?
-          I18nBackend.new(
-            scope: __vc_i18n_scope,
-            load_paths: translation_files
-          )
+          I18nBackend.new(scope: __vc_i18n_scope, load_paths: translation_files)
+        end
+      end
+
+      def __vc_load_translations(translations)
+        self.__vc_i18n_backend = if translations
+          I18nBackend.new(scope: __vc_i18n_scope, translations: translations)
         end
       end
 
@@ -105,14 +106,19 @@ module ViewComponent
     class I18nBackend < ::I18n::Backend::Simple
       EMPTY_HASH = {}.freeze
 
-      def initialize(scope:, load_paths:)
+      def initialize(scope:, load_paths: [], translations: nil)
         @__vc_i18n_scope = scope.split(".").map(&:to_sym)
         @__vc_load_paths = load_paths
+        @__vc_preloaded_translations = translations
       end
 
       # Ensure the Simple backend won't load paths from ::I18n.load_path
       def load_translations
-        super(@__vc_load_paths)
+        if @__vc_preloaded_translations
+          translations.merge!(@__vc_preloaded_translations)
+        else
+          super(@__vc_load_paths)
+        end
       end
 
       def scope_data(data)
@@ -126,6 +132,7 @@ module ViewComponent
       def store_translations(locale, data, options = EMPTY_HASH)
         super(locale, scope_data(data), options)
       end
+
     end
 
     def translate(key = nil, **options)

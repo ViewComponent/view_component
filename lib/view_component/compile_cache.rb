@@ -26,6 +26,18 @@ module ViewComponent
       cache.clear
     end
 
+    def eager_load
+      ActiveSupport::Notifications.instrument("compile.view_component") do
+        with_sidecar_files_cache do
+          CacheDigest.retaining_compiled_sources do
+            components = ViewComponent::Base.descendants.reject(&:anonymous?)
+            components.each(&:__vc_compile)
+            yield components.select(&:__vc_compiled?)
+          end
+        end
+      end
+    end
+
     # Share directory listings, sidecar lookups, and file contents within one
     # eager load or digest computation, but never across reloads.
     def with_sidecar_files_cache

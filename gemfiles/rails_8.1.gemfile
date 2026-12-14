@@ -12,6 +12,7 @@ group :development, :test do
   gem "audition", require: false
   gem "benchmark-ips", "~> 2"
   gem "better_html"
+  gem "bootsnap", "~> 1.18"
   gem "bundler"
   gem "capybara", "~> 3"
   gem "cuprite"
@@ -46,4 +47,4 @@ group :development, :test do
   gem "yard", "< 1"
 end
 
-gemspec(path: "../")
+gemspec path: "../"

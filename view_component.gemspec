@@ -25,6 +25,7 @@ Gem::Specification.new do |spec|
     "docs/CHANGELOG.md",
     "lib/generators/**/*.rb",
     "lib/generators/**/*.tt",
+    "lib/tasks/**/*.rake",
     "lib/view_component.rb",
     "lib/view_component/**/*"
   ]
