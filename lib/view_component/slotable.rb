@@ -14,6 +14,10 @@ module ViewComponent
     }.freeze
     private_constant :RESERVED_NAMES
 
+    # Setter names that can be written as a method definition in source code.
+    FORWARDABLE_SETTER_NAME = /\A[a-z_][a-zA-Z0-9_]*\z/
+    private_constant :FORWARDABLE_SETTER_NAME
+
     included do
       class_attribute :registered_slots, default: {}
     end
@@ -82,9 +86,7 @@ module ViewComponent
 
           setter_method_name = :"with_#{slot_name}"
 
-          define_method(setter_method_name) do |*args, **kwargs, &block|
-            __vc_set_slot(slot_name, nil, *args, **kwargs, &block)
-          end
+          __vc_define_slot_setter(setter_method_name, :__vc_set_slot, slot_name, nil)
 
           self::GeneratedSlotMethods.define_method(slot_name) do
             __vc_get_slot(slot_name)
@@ -152,9 +154,7 @@ module ViewComponent
 
           setter_method_name = :"with_#{singular_name}"
 
-          define_method(setter_method_name) do |*args, **kwargs, &block|
-            __vc_set_slot(slot_name, nil, *args, **kwargs, &block)
-          end
+          __vc_define_slot_setter(setter_method_name, :__vc_set_slot, slot_name, nil)
 
           define_method(:"with_#{singular_name}_content") do |content|
             send(setter_method_name) { content.to_s }
@@ -264,9 +264,7 @@ module ViewComponent
             raise AlreadyDefinedPolymorphicSlotSetterError.new(setter_method_name, poly_slot_name)
           end
 
-          define_method(setter_method_name) do |*args, **kwargs, &block|
-            __vc_set_polymorphic_slot(slot_name, poly_type, *args, **kwargs, &block)
-          end
+          __vc_define_slot_setter(setter_method_name, :__vc_set_polymorphic_slot, slot_name, poly_type)
 
           define_method(:"with_#{poly_slot_name}_content") do |content|
             send(setter_method_name) { content.to_s }
@@ -279,6 +277,30 @@ module ViewComponent
           collection: collection,
           renderable_hash: renderable_hash
         }
+      end
+
+      # Slot setters only pass their arguments along, so they're defined with
+      # `def` and anonymous argument forwarding: unlike a `define_method` block
+      # taking `*args, **kwargs`, this doesn't allocate an Array and a Hash to
+      # hold the arguments on every call.
+      def __vc_define_slot_setter(setter_method_name, slot_setter, slot_name, slot_argument)
+        if FORWARDABLE_SETTER_NAME.match?(setter_method_name) &&
+            [slot_name, slot_argument].all? { |literal| literal.nil? || literal.is_a?(Symbol) }
+
+          class_eval(
+            <<~RUBY,
+              def #{setter_method_name}(...)
+                #{slot_setter}(#{slot_name.inspect}, #{slot_argument.inspect}, ...)
+              end
+            RUBY
+            __FILE__,
+            __LINE__ - 5
+          )
+        else
+          define_method(setter_method_name) do |*args, **kwargs, &block|
+            send(slot_setter, slot_name, slot_argument, *args, **kwargs, &block)
+          end
+        end
       end
 
       def __vc_define_slot(slot_name, collection:, callable:)
@@ -404,7 +426,7 @@ module ViewComponent
       end
     end
 
-    def __vc_set_slot(slot_name, slot_definition = nil, *args, **kwargs, &block)
+    def __vc_set_slot(slot_name, slot_definition = nil, *, **, &block)
       slot_definition ||= self.class.registered_slots[slot_name]
       slot = Slot.new(self)
       captured_block_virtual_path = nil
@@ -428,13 +450,13 @@ module ViewComponent
 
       # If class
       if slot_definition[:renderable]
-        slot.__vc_component_instance = slot_definition[:renderable].new(*args, **kwargs)
+        slot.__vc_component_instance = slot_definition[:renderable].new(*, **)
         # If class name as a string
       elsif slot_definition[:renderable_class_name]
         slot.__vc_component_instance = self
           .class
           .const_get(slot_definition[:renderable_class_name])
-          .new(*args, **kwargs)
+          .new(*, **)
         # If passed a lambda
       elsif slot_definition[:renderable_function]
         # Use `bind_call(self)` to ensure lambda is executed in the context of the
@@ -442,13 +464,13 @@ module ViewComponent
         # methods like `content_tag` as well as parent component state.
         renderable_function = slot_definition[:renderable_function]
         renderable_value = if block
-          renderable_function.bind_call(self, *args, **kwargs) do |*rargs|
+          renderable_function.bind_call(self, *, **) do |*rargs|
             with_captured_virtual_path(captured_block_virtual_path) do
               view_context.capture(*rargs, &block)
             end
           end
         else
-          renderable_function.bind_call(self, *args, **kwargs)
+          renderable_function.bind_call(self, *, **)
         end
 
         # Function calls can return components, so if it's a component handle it specially
@@ -471,7 +493,7 @@ module ViewComponent
       slot
     end
 
-    def __vc_set_polymorphic_slot(slot_name, poly_type = nil, *args, **kwargs, &block)
+    def __vc_set_polymorphic_slot(slot_name, poly_type = nil, *, **, &block)
       slot_definition = self.class.registered_slots[slot_name]
 
       if !slot_definition[:collection] && defined?(@__vc_set_slots) && @__vc_set_slots[slot_name]
@@ -480,7 +502,7 @@ module ViewComponent
 
       poly_def = slot_definition[:renderable_hash][poly_type]
 
-      __vc_set_slot(slot_name, poly_def, *args, **kwargs, &block)
+      __vc_set_slot(slot_name, poly_def, *, **, &block)
     end
   end
 end

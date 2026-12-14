@@ -570,6 +570,70 @@ class SlotableTest < ViewComponent::TestCase
     assert_selector("div .bar.custom-bar2")
   end
 
+  def test_slot_setters_do_not_allocate_a_hash_to_forward_arguments
+    skip("Argument forwarding allocates before Ruby 3.4") if RUBY_VERSION < "3.4"
+
+    component = ActionListComponent.new
+    # Ensure any one-time allocations are done.
+    component.with_item
+
+    refute_allocations(Hash) { component.with_item }
+  end
+
+  def test_slot_setters_forward_positional_keyword_and_block_arguments
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name
+        "ForwardingSlotsComponent"
+      end
+
+      renders_one(
+        :title,
+        -> (tag = :h1, options = nil, **attributes, &block) do
+          content_tag(tag, safe_join([options.inspect, capture(&block)]), **attributes)
+        end
+      )
+      renders_many(:items, -> (*names, separator: ", ") { content_tag(:li, names.join(separator)) })
+
+      def call
+        safe_join([title, *items])
+      end
+    end
+
+    render_inline(component_class.new) do |component|
+      component.with_title(:h2, {id: "positional"}, class: "keyword") { "block" }
+      component.with_item
+      component.with_item("a", "b", separator: "+")
+    end
+
+    assert_selector("h2.keyword", text: "#{{id: "positional"}.inspect}block")
+    assert_no_selector("h2#positional")
+    assert_selector("li", count: 2)
+    assert_selector("li", text: "a+b")
+  end
+
+  def test_slot_setters_with_names_that_cannot_be_written_as_a_method_definition
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name
+        "UnusualSlotNamesComponent"
+      end
+
+      renders_one(:"sub-title", -> (text:, &block) { content_tag(:h2, text + capture(&block)) })
+      renders_one(:"side-note", types: {plain: -> (text:) { content_tag(:small, text) }})
+
+      def call
+        safe_join([public_send(:"sub-title"), public_send(:"side-note")])
+      end
+    end
+
+    render_inline(component_class.new) do |component|
+      component.public_send(:"with_sub-title", text: "sub") { "title" }
+      component.public_send(:"with_side-note_plain", text: "note")
+    end
+
+    assert_selector("h2", text: "subtitle")
+    assert_selector("small", text: "note")
+  end
+
   def test_polymorphic_slot_setter_collision
     error = assert_raises(ViewComponent::AlreadyDefinedPolymorphicSlotSetterError) do
       Class.new(ViewComponent::Base) do

@@ -87,6 +87,75 @@ class RenderingTest < ViewComponent::TestCase
     assert_selector("span", text: "content", count: 1)
   end
 
+  def test_nested_component_renders_share_an_empty_locals_hash
+    locals = []
+    vc_test_view_context.define_singleton_method(:render) do |options = {}, args = {}, &block|
+      locals << args if options.is_a?(ViewComponent::Base)
+      super(options, args, &block)
+    end
+
+    render_inline(WrapperComponent.new) do |component|
+      component.render(MyComponent.new) + component.render(MyComponent.new)
+    end
+
+    assert_selector("span div", text: "hello,world!", count: 2)
+    nested = locals.last(2)
+    assert_equal([{}, {}], nested)
+    assert_same(nested.first, nested.last)
+    assert_predicate(nested.first, :frozen?)
+  end
+
+  def test_responds_to_render_in_without_consulting_controller_delegates
+    component = MyComponent.new
+
+    assert_equal(ViewComponent::Base, component.method(:respond_to?).owner)
+    assert_respond_to(component, :render_in)
+    refute_respond_to(component, :__vc_not_a_method)
+    refute_respond_to(component, :__vc_render_uncached)
+    assert(component.respond_to?(:__vc_render_uncached, true))
+  end
+
+  def test_respond_to_still_delegates_controller_methods
+    render_inline(WrapperComponent.new) do |component|
+      assert_respond_to(component, :session)
+      assert_respond_to(component, :params)
+      ""
+    end
+  end
+
+  def test_nested_render_forwards_the_given_locals
+    locals = {}
+    received = []
+    vc_test_view_context.define_singleton_method(:render) do |options = {}, args = {}, &block|
+      received << args
+      super(options, args, &block)
+    end
+
+    render_inline(WrapperComponent.new) do |component|
+      component.render(MyComponent.new, locals) + component.render("shared/yielding_partial", locals) { "block" }
+    end
+
+    assert_same(locals, received[1])
+    assert_same(locals, received[2])
+    assert_selector("span div", text: "hello,world!")
+  end
+
+  def test_nested_partial_renders_get_their_own_locals_hash
+    received = []
+    vc_test_view_context.define_singleton_method(:render) do |options = {}, args = {}, &block|
+      received << args if options.is_a?(String)
+      super(options, args, &block)
+    end
+
+    render_inline(WrapperComponent.new) do |component|
+      component.render("shared/yielding_partial") { "one" } + component.render("shared/yielding_partial")
+    end
+
+    assert_equal([{}, {}], received)
+    refute_same(received.first, received.last)
+    received.each { |args| refute_predicate(args, :frozen?) }
+  end
+
   def test_raise_error_when_content_already_set
     error = assert_raises(ViewComponent::DuplicateContentError) do
       render_inline(WrapperComponent.new.with_content("setter content")) do
