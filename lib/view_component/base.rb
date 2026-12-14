@@ -35,6 +35,9 @@ module ViewComponent
     EMPTY_OUTPUT = "".html_safe.freeze
     private_constant :EMPTY_OUTPUT
 
+    EMPTY_RENDER_ARGS = {}.freeze
+    private_constant :EMPTY_RENDER_ARGS
+
     class << self
       # A digest of the component's source, ancestors, and rendered dependencies.
       #
@@ -221,6 +224,16 @@ module ViewComponent
       true
     end
 
+    # Action View asks every object it renders whether it responds to
+    # `render_in`. Answer directly: the `respond_to?` that components inherit
+    # from `ActionView::Helpers::ControllerHelper` first scans the list of
+    # methods it delegates to the controller.
+    #
+    # @private
+    def respond_to?(method_name, include_private = false)
+      method_name == :render_in || super
+    end
+
     # Re-use original view_context if we're not rendering a component.
     #
     # As of v4, ViewComponent::Base re-uses the existing view context created
@@ -229,15 +242,16 @@ module ViewComponent
     # to maintain backwards compatibility.
     #
     # @private
-    def render(options = {}, args = {}, &block)
+    def render(options = {}, args = nil, &block)
       if options.is_a?(ViewComponent::Base) || options.respond_to?(:set_original_view_context)
         options.set_original_view_context(__vc_original_view_context)
 
         # We assume options is a component, so there's no need to evaluate the
-        # block in the view context as we do below.
-        @view_context.render(options, args, &block)
+        # block in the view context as we do below. Components don't take
+        # locals, so share an empty Hash rather than allocating one per render.
+        @view_context.render(options, args || EMPTY_RENDER_ARGS, &block)
       elsif block
-        __vc_original_view_context.render(options, args) do
+        __vc_original_view_context.render(options, args || {}) do
           # capture the block output in the view context of the component
           output = capture(&block)
 
@@ -251,7 +265,7 @@ module ViewComponent
           __vc_original_view_context.capture { output }
         end
       else
-        __vc_original_view_context.render(options, args)
+        __vc_original_view_context.render(options, args || {})
       end
     end
 
