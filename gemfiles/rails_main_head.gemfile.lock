@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: 4f31aac3197e4f884a933561bd23d4b6b28a83dc
+  revision: fe38b17a1710f39c512eecea8726f697a39401b3
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -160,7 +160,7 @@ GEM
       xpath (~> 3.2)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
-    crass (1.0.9)
+    crass (1.0.10)
     cruise (0.3.0)
     csv (3.3.7)
     cuprite (1.0)
@@ -382,7 +382,7 @@ GEM
     standard-performance (1.9.0)
       lint_roller (~> 1.1)
       rubocop-performance (~> 1.26.0)
-    stringio (3.2.0)
+    stringio (3.2.1)
     table_tennis (1.0.0)
       csv (~> 3.3)
       ffi (~> 1.17)
