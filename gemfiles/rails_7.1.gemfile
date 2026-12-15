@@ -47,4 +47,4 @@ group :development, :test do
   gem "yard", "< 1"
 end
 
-gemspec path: "../"
+gemspec(path: "../")

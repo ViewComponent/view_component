@@ -88,23 +88,17 @@ class BootsnapSandboxTest < Minitest::Test
   end
 
   def run_sandbox(mode)
-    gemfile = Bundler.default_gemfile.to_s
-    output, errors, status = Bundler.with_unbundled_env do
-      Open3.capture3(
-        {
-          "BUNDLE_GEMFILE" => gemfile,
-          "RAILS_ENV" => "production",
-          "COMPONENT_LOAD_MARKER" => File.join(@root, "component_loaded"),
-          "BOOTSNAP_CACHE_DIR" => File.join(@root, "cache")
-        },
-        RbConfig.ruby,
-        "-I",
-        File.expand_path("../../lib", __dir__),
-        File.join(__dir__, "boot.rb"),
-        mode,
-        chdir: @root
-      )
-    end
+    output, errors, status = Open3.capture3(
+      {
+        "RAILS_ENV" => "production",
+        "COMPONENT_LOAD_MARKER" => File.join(@root, "component_loaded"),
+        "BOOTSNAP_CACHE_DIR" => File.join(@root, "cache")
+      },
+      RbConfig.ruby,
+      File.join(__dir__, "boot.rb"),
+      mode,
+      chdir: @root
+    )
 
     assert(status.success?, "#{mode} failed:\n#{output}#{errors}")
     output

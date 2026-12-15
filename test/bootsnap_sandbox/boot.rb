@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "bundler/setup"
 require "bootsnap"
 
 Bootsnap.setup(
@@ -9,7 +10,6 @@ Bootsnap.setup(
   readonly: !ARGV.first.start_with?("build")
 )
 
-require "bundler/setup"
 require "rails"
 require "action_controller/railtie"
 require "view_component"
