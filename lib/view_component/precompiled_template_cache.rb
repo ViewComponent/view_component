@@ -86,10 +86,11 @@ module ViewComponent
 
         directory = artifact_directory
         artifacts = entry.fetch("artifacts").to_h do |name, (source, line)|
-          [File.join(directory, name), source && [File.expand_path(source, Rails.root), line]]
-        end
+          path = File.join(directory, name)
+          return nil unless File.file?(path)
 
-        return unless artifacts.each_key.all? { |path| File.file?(path) }
+          [path, source && [File.expand_path(source, Rails.root), line]]
+        end
 
         paths = entry.fetch("template_paths").map { |path| File.expand_path(path, Rails.root) }
         entry.merge("template_paths" => paths, "artifacts" => artifacts)
@@ -211,7 +212,15 @@ module ViewComponent
       def prune_artifacts(entries)
         keep = entries.each_value.flat_map { |entry| entry.fetch("artifacts").keys }
         directory = artifact_directory
-        (Dir.glob("*.rb", base: directory) - keep).each { |name| File.delete(directory.join(name)) }
+        # Visit files before their directories to clean up earlier, nested builds.
+        (Dir.glob("**/*", base: directory) - keep).reverse_each do |name|
+          path = directory.join(name)
+          if path.directory?
+            path.rmdir if path.empty?
+          elsif name.end_with?(".rb")
+            path.delete
+          end
+        end
       end
 
       def install_bootsnap_path_remapping

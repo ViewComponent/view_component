@@ -262,13 +262,17 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     with_cache do |cache, directory|
       current = directory.join("current.rb")
       obsolete = directory.join("obsolete.rb")
+      other = directory.join("nested/data.txt")
       cache.send(:write_atomically, current, "current")
       cache.send(:write_atomically, obsolete, "obsolete")
+      cache.send(:write_atomically, other, "keep")
+      cache.send(:write_atomically, directory.join("nested/obsolete.rb"), "obsolete")
 
       cache.send(:prune_artifacts, {"component" => {"artifacts" => {"current.rb" => []}}})
 
       assert_path_exists(current)
       refute_path_exists(obsolete)
+      assert_equal([other], other.dirname.children)
     end
   end
 
@@ -293,7 +297,6 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
       cache.send(:build_entry, component)
     end
 
-    yield entry if block_given?
     manifest = [cache.send(:manifest_version), {component.name => entry}]
     cache.send(:write_atomically, cache.send(:manifest_path), Marshal.dump(manifest))
     cache.send(:state).delete(:manifest)

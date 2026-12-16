@@ -26,13 +26,20 @@ class BootsnapSandboxTest < Minitest::Test
       assert_equal("item", warm.fetch("collection"))
       assert_equal(File.join(@root, "app/components/greeting_component.html.erb"), warm.fetch("location").first)
 
-      artifact = Dir[File.join(File.dirname(manifest), "**/*.rb")].fetch(0)
-      File.delete(artifact)
+      directory = File.dirname(manifest)
+      artifact = Dir[File.join(directory, "*.rb")].fetch(0)
+      # Leave the artifact in the previous layout until the next build.
+      legacy = File.join(directory, "component")
+      FileUtils.mkdir_p(File.join(legacy, "fingerprint"))
+      File.rename(artifact, File.join(legacy, "fingerprint", "0.rb"))
       missing_artifact = JSON.parse(run_sandbox("boot"))
       assert_equal("Hello, World!", missing_artifact.fetch("rendered"))
       assert_equal(0, missing_artifact.fetch("hits"))
 
       run_sandbox("build")
+      assert_path_exists(artifact)
+      refute_path_exists(legacy)
+
       File.delete(manifest)
       fallback = JSON.parse(run_sandbox("boot"))
       assert_equal("Hello, World!", fallback.fetch("rendered"))
