@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Speed up collection rendering without a spacer component by appending rendered strings to an Action View output buffer.
+
+    *Joel Hawksley*
+
 * Retry transient Chrome download failures in Primer ViewComponents compatibility CI.
 
     *Joel Hawksley*
