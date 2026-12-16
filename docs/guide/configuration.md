@@ -26,4 +26,6 @@ Run this task at build time in an environment with eager loading, class caching,
 RAILS_ENV=production bundle exec rake view_component:precompile
 ```
 
-Deploy the Bootsnap cache and manifest with the application build that created them. The task validates compilable components and precomputes template methods, cache digests, template paths, and translations. Precompiled artifacts work in any Rails environment with eager loading and class caching enabled. If a source file or generated artifact changes, ViewComponent ignores the manifest and compiles normally. No ViewComponent configuration is needed.
+The task validates compilable components and precomputes template methods, cache digests, template paths, and translations. Precompiled artifacts work in any Rails environment with eager loading and class caching enabled. No ViewComponent configuration is needed.
+
+Deploy the Bootsnap cache and manifest with the same immutable application build that created them. ViewComponent checks manifest compatibility and required artifact files, falling back to normal compilation if an artifact is missing. It doesn't check component sources against the manifest, so regenerate the cache for every build rather than reusing it across builds.

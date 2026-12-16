@@ -88,14 +88,13 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_missing_artifact_with_missing_snapshot_is_rejected
+  def test_missing_artifact_is_rejected
     component = CurrentTemplateComponent
     component.__vc_compile
     with_cache do |cache, directory|
       write_manifest(cache, component) do |entry|
         relative = entry.fetch("artifacts").keys.first
         directory.join(relative).delete
-        entry.fetch("artifacts").fetch(relative)[2] = nil
       end
 
       refute(cache.fetch(component))
@@ -245,7 +244,7 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compiler&.precompiled_digests = nil
   end
 
-  def test_cyclic_dependencies_include_each_components_sources_once
+  def test_component_digest_tree_supports_cyclic_dependencies
     parent = CacheableParentComponent
     child = CacheableChildComponent
     ViewComponent::CacheDigest.register(parent)
@@ -263,73 +262,12 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     nodes = seen.values.to_h { |node| [node.name, node] }
     parent_node = nodes.fetch(ViewComponent::CacheDigest.virtual_path_for(parent))
     child_node = nodes.fetch(ViewComponent::CacheDigest.virtual_path_for(child))
+
     assert_includes(parent_node.children, child_node)
     assert_includes(child_node.children, parent_node)
-
-    paths = ViewComponent::CacheDigest::Resolver.instance.precompiled_source_paths(parent)
-    assert_includes(paths, parent.identifier)
-    assert_includes(paths, child.identifier)
-    assert_includes(paths, child.identifier.sub(/\.rb$/, ".html.erb"))
-    assert_equal(paths.uniq, paths)
   ensure
     child.__vc_cache_digest_source = nil
     clear_digest_cache
-  end
-
-  def test_source_file_and_directory_snapshots_detect_changes
-    cache = ViewComponent::PrecompiledTemplateCache
-    Dir.mktmpdir do |directory|
-      file = File.join(directory, "source.rb")
-      File.write(file, "first")
-      file_snapshot = cache.send(:snapshot, file)
-      directory_snapshot = cache.send(:snapshot, directory)
-
-      File.write(file, "changed")
-      refute_equal(file_snapshot, cache.send(:snapshot, file))
-
-      File.write(File.join(directory, "new_template.html.erb"), "template")
-      refute_equal(directory_snapshot, cache.send(:snapshot, directory))
-    end
-  end
-
-  def test_source_paths_watch_all_sidecar_directories
-    component = Struct.new(:identifier, :name).new
-    resolver = ViewComponent::CacheDigest::Resolver.instance
-
-    Dir.mktmpdir do |directory|
-      component.identifier = File.join(directory, "widgets", "widget_component.rb")
-      component.name = "WidgetComponent"
-      expected = [
-        File.join(directory, "widgets"),
-        File.join(directory, "widgets", "widget_component")
-      ]
-      expected.each { |path| FileUtils.mkdir_p(path) }
-
-      assert_equal(expected, resolver.send(:sidecar_directories_for, component))
-
-      component.identifier = File.join(directory, "nested_widgets", "parent_component.rb")
-      component.name = "ParentComponent::ChildComponent"
-      expected = [
-        File.join(directory, "nested_widgets"),
-        File.join(directory, "nested_widgets", "child_component"),
-        File.join(directory, "nested_widgets", "parent_component")
-      ]
-      expected.each { |path| FileUtils.mkdir_p(path) }
-
-      assert_equal(expected, resolver.send(:sidecar_directories_for, component))
-    end
-  end
-
-  def test_stale_manifest_is_rejected
-    component = CurrentTemplateComponent
-    component.__vc_compile
-    with_cache do |cache, _directory|
-      write_manifest(cache, component) { |entry| entry.fetch("sources")["missing.rb"] = [0, 0, 0] }
-      refute(cache.fetch(component))
-    end
-
-  ensure
-    component&.__vc_compile(force: true)
   end
 
   def test_mismatched_manifest_rediscovers_templates_before_falling_back

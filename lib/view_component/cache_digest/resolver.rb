@@ -97,62 +97,7 @@ module ViewComponent
         parts.join("\n")
       end
 
-      def precompiled_source_paths(component)
-        paths = component_source_paths(component).dup
-        virtual_path = CacheDigest.virtual_path_for(component)
-        return paths unless virtual_path
-
-        # Rails already deduplicates nodes in `seen`, including circular renders.
-        # Synthetic templates represent components, not files on disk.
-        component.__vc_template_formats.each do |format|
-          finder = ActionView::LookupContext.new(
-            ActionController::Base.view_paths,
-            formats: [format],
-            locale: I18n.available_locales,
-            variants: :any
-          )
-          seen = {}
-          ActionView::Digestor.tree(virtual_path, finder, false, seen)
-          seen.each_value do |node|
-            next unless node.template
-            next if node.name == virtual_path
-
-            if (dependency = CacheDigest.component_for(node.name))
-              paths.concat(component_source_paths(dependency))
-            elsif ::File.file?(node.template.identifier)
-              paths << node.template.identifier
-            end
-          end
-        end
-
-        paths.uniq
-      end
-
       private
-
-      def component_source_paths(component)
-        CacheDigest.memoize([:component_source_paths, component]) do
-          paths = source_files(component)
-          component_ancestors(component).each do |ancestor|
-            paths.concat(ancestor.__vc_sidecar_files(ActionView::Template::Handlers.extensions))
-            paths.concat(sidecar_directories_for(ancestor))
-          end
-
-          paths.uniq
-        end
-      end
-
-      def sidecar_directories_for(component)
-        return [] unless component.identifier
-
-        directory = ::File.dirname(component.identifier)
-        filename = ::File.basename(component.identifier, ".rb")
-        name = component.name.demodulize.underscore
-
-        directories = [directory, ::File.join(directory, name)]
-        directories << ::File.join(directory, filename) if component.name.include?("::") && name != filename
-        directories.select { |path| ::File.directory?(path) }
-      end
 
       def build_template(component, virtual_path, details, view_paths)
         source = component.__vc_cache_digest_source || source_for(component)

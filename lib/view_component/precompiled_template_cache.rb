@@ -8,7 +8,7 @@ require "tempfile"
 module ViewComponent
   # Loads generated template methods through Bootsnap's Ruby compile cache.
   module PrecompiledTemplateCache
-    VERSION = 6
+    VERSION = 8
     ARTIFACT_PATH = %r{\A\h{64}/\h{64}/\d+\.rb\z}
 
     module SourceRemapping
@@ -85,7 +85,7 @@ module ViewComponent
         return unless component.name && runtime_enabled?
 
         entry = manifest&.[](component.name)
-        return unless valid_entry?(entry) && sources_current?(entry.fetch("sources"))
+        return unless valid_entry?(entry)
 
         artifacts = resolve_artifacts(entry.fetch("artifacts"))
         return unless artifacts
@@ -171,7 +171,6 @@ module ViewComponent
           entry["cache_digests"].is_a?(Hash) &&
           entry["template_paths"].is_a?(Array) &&
           entry["template_paths"].all?(String) &&
-          entry["sources"].is_a?(Hash) &&
           entry["artifacts"].is_a?(Hash) &&
           !entry["artifacts"].empty?
       end
@@ -185,14 +184,14 @@ module ViewComponent
 
       def resolve_artifact(relative, metadata)
         return unless relative.is_a?(String) && ARTIFACT_PATH.match?(relative)
-        return unless metadata.is_a?(Array) && metadata.size == 3
+        return unless metadata.is_a?(Array) && metadata.size == 2
 
-        source, line, expected = metadata
+        source, line = metadata
         return unless source.nil? || source.is_a?(String)
-        return unless line.is_a?(Integer) && expected.is_a?(Array)
+        return unless line.is_a?(Integer)
 
         path = File.join(artifact_directory, relative)
-        return unless snapshot(path) == expected
+        return unless File.file?(path)
 
         [path, source && [File.expand_path(source, Rails.root), line]]
       end
@@ -210,8 +209,7 @@ module ViewComponent
           "collection_arguments" => component.instance_variable_get(:@__vc_collection_arguments),
           "default_slots" => component.registered_slots.transform_values { |config| config[:default_method] },
           "cache_digests" => compiler.precompiled_digests,
-          "translations" => plain_hash(component.__vc_i18n_backend&.translations(do_init: true)),
-          "sources" => source_snapshots(component)
+          "translations" => plain_hash(component.__vc_i18n_backend&.translations(do_init: true))
         }
       end
 
@@ -223,7 +221,7 @@ module ViewComponent
         write_atomically(path, artifact.source)
         source_paths[path.to_s] = [File.expand_path(source, Rails.root), artifact.source_line] if source
         precompile_artifact(path)
-        [relative, [source, artifact.source_line, snapshot(path)]]
+        [relative, [source, artifact.source_line]]
       end
 
       def precompile_artifact(path)
@@ -248,25 +246,6 @@ module ViewComponent
         Pathname.new(path).expand_path.relative_path_from(Rails.root).to_s
       rescue ArgumentError
         path.to_s
-      end
-
-      def source_snapshots(component)
-        CacheDigest::Resolver.instance.precompiled_source_paths(component).to_h do |path|
-          CacheDigest.memoize([:source_snapshot, path]) { [stored_path(path), snapshot(path)] }
-        end
-      end
-
-      def snapshot(path)
-        stat = File.stat(path)
-        [stat.file? ? stat.size : nil, stat.mtime.to_r, stat.ctime.to_r]
-      rescue Errno::ENOENT, Errno::ENOTDIR
-        nil
-      end
-
-      def sources_current?(sources)
-        sources.all? do |path, expected|
-          path.is_a?(String) && expected && snapshot(File.expand_path(path, Rails.root)) == expected
-        end
       end
 
       def prune_artifacts(entries)
