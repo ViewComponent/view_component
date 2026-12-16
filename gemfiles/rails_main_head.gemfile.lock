@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: fe38b17a1710f39c512eecea8726f697a39401b3
+  revision: b3fb599f150b9474133c70a746a86b7b6486a886
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -382,7 +382,7 @@ GEM
     standard-performance (1.9.0)
       lint_roller (~> 1.1)
       rubocop-performance (~> 1.26.0)
-    stringio (3.2.1)
+    stringio (3.2.2)
     table_tennis (1.0.0)
       csv (~> 3.3)
       ffi (~> 1.17)
