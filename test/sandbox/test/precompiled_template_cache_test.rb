@@ -29,8 +29,8 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component.__vc_compile
     artifact = component.__vc_compiler.templates.first.precompiled_artifact
     with_cache do |cache, _directory|
-      original, = cache.send(:write_artifact, "component", 0, artifact)
-      changed, = cache.send(:write_artifact, "component", 0, artifact.with(source: "#{artifact.source} "))
+      original, = cache.send(:write_artifact, artifact)
+      changed, = cache.send(:write_artifact, artifact.with(source: "#{artifact.source} "))
       refute_equal(original, changed)
     end
   end
@@ -88,22 +88,6 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_missing_artifact_is_rejected
-    component = CurrentTemplateComponent
-    component.__vc_compile
-    with_cache do |cache, directory|
-      write_manifest(cache, component) do |entry|
-        relative = entry.fetch("artifacts").keys.first
-        directory.join(relative).delete
-      end
-
-      refute(cache.fetch(component))
-    end
-
-  ensure
-    component&.__vc_compile(force: true)
-  end
-
   def test_compiler_skips_build_time_setup_for_a_complete_manifest
     component = CurrentTemplateComponent
     component.__vc_compile(force: true)
@@ -116,9 +100,7 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
 
       component.stub(:__vc_sidecar_files, -> (*) { flunk("discovered sidecar files at runtime") }) do
         component.stub(:__vc_build_collection_arguments, -> { flunk("rebuilt collection arguments") }) do
-          component.stub(:__vc_register_default_slots, -> { flunk("re-registered default slots") }) do
-            compiler.compile
-          end
+          compiler.compile
         end
       end
 
@@ -133,7 +115,7 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     component&.__vc_compile(force: true)
   end
 
-  def test_build_validation_checks_component_initialization_parameters
+  def test_build_validates_components_compiled_without_errors
     component = self.class.const_set(
       :BuildValidationComponent,
       Class.new(ViewComponent::Base) do
@@ -145,14 +127,20 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
         end
       end
     )
-
     component.__vc_compile
+    cache = ViewComponent::PrecompiledTemplateCache
 
-    error = assert_raises(ViewComponent::ReservedParameterError) do
-      component.__vc_compile(raise_errors: true)
+    ViewComponent::CompileCache.stub(:eager_load, -> (&block) { block.call([component]) }) do
+      cache.stub(:cacheable_environment?, true) do
+        cache.stub(:bootsnap_supported?, true) do
+          Rails.application.stub(:eager_load!, nil) do
+            error = assert_raises(ViewComponent::ReservedParameterError) { cache.precompile! }
+            assert_match("content", error.message)
+          end
+        end
+      end
     end
 
-    assert_match("content", error.message)
   ensure
     if self.class.const_defined?(:BuildValidationComponent, false)
       self.class.send(:remove_const, :BuildValidationComponent)
@@ -270,33 +258,17 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     clear_digest_cache
   end
 
-  def test_mismatched_manifest_rediscovers_templates_before_falling_back
-    component = CurrentTemplateComponent
-    expected = render_inline(component.new).to_html
-
-    with_cache do |cache, _directory|
-      write_manifest(cache, component) { |entry| entry.fetch("template_paths").clear }
-      ViewComponent::CompileCache.invalidate_class!(component)
-      assert_equal(expected, render_inline(component.new).to_html)
-      assert_nil(component.__vc_compiler.precompiled_digests)
-    end
-
-  ensure
-    component&.__vc_compile(force: true)
-  end
-
   def test_prune_artifacts_removes_orphans_and_keeps_current_artifacts
     with_cache do |cache, directory|
-      current = directory.join("component/current/0.rb")
-      obsolete = directory.join("component/obsolete/0.rb")
+      current = directory.join("current.rb")
+      obsolete = directory.join("obsolete.rb")
       cache.send(:write_atomically, current, "current")
       cache.send(:write_atomically, obsolete, "obsolete")
 
-      cache.send(:prune_artifacts, {"component" => {"artifacts" => {"component/current/0.rb" => []}}})
+      cache.send(:prune_artifacts, {"component" => {"artifacts" => {"current.rb" => []}}})
 
       assert_path_exists(current)
       refute_path_exists(obsolete)
-      refute_path_exists(obsolete.dirname)
     end
   end
 

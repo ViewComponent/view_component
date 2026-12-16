@@ -55,15 +55,20 @@ module ViewComponent
       def __vc_build_i18n_backend
         return if __vc_compiled?
 
-        # Load translations from component ancestors so child components can override them.
+        # We need to load the translations files from the ancestors so a component
+        # can inherit translations from its parent and is able to overwrite them.
         translation_files = ancestors.reverse_each.with_object([]) do |ancestor, files|
           if ancestor.is_a?(Class) && ancestor < ViewComponent::Base
             files.concat(ancestor.__vc_sidecar_files(TRANSLATION_EXTENSIONS))
           end
         end
 
+        # In development it will become nil if the translations file is removed
         self.__vc_i18n_backend = if translation_files.any?
-          I18nBackend.new(scope: __vc_i18n_scope, load_paths: translation_files)
+          I18nBackend.new(
+            scope: __vc_i18n_scope,
+            load_paths: translation_files
+          )
         end
       end
 
@@ -132,7 +137,6 @@ module ViewComponent
       def store_translations(locale, data, options = EMPTY_HASH)
         super(locale, scope_data(data), options)
       end
-
     end
 
     def translate(key = nil, **options)

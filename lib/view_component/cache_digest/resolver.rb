@@ -56,7 +56,6 @@ module ViewComponent
       # something the component renders from changes.
       #
       # @param component [Class]
-      #
       # @return [String]
       def source_for(component)
         parts = []

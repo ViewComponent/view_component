@@ -222,12 +222,6 @@ module ViewComponent
         end
       end
 
-      def __vc_apply_precompiled_default_slots(default_methods)
-        default_methods.each do |slot_name, method_name|
-          registered_slots[slot_name] = registered_slots.fetch(slot_name).merge(default_method: method_name)
-        end
-      end
-
       private
 
       def __vc_register_slot(slot_name, **kwargs)

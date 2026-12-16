@@ -9,7 +9,6 @@ module ViewComponent
   # Loads generated template methods through Bootsnap's Ruby compile cache.
   module PrecompiledTemplateCache
     VERSION = 8
-    ARTIFACT_PATH = %r{\A\h{64}/\h{64}/\d+\.rb\z}
 
     module SourceRemapping
       def input_to_storage(_, path)
@@ -67,9 +66,7 @@ module ViewComponent
           components.each { |component| component.__vc_compiler.validate! }
           CacheDigest.precompute!(components, retain_digests: true)
           install_bootsnap_path_remapping
-          entries = CacheDigest.memoizing do
-            components.to_h { |component| [component.name, build_entry(component)] }
-          end
+          entries = components.to_h { |component| [component.name, build_entry(component)] }
 
           write_atomically(manifest_path, Marshal.dump([manifest_version, entries]))
           prune_artifacts(entries)
@@ -80,15 +77,19 @@ module ViewComponent
         state.delete(:manifest)
       end
 
-      # Resolve all paths and check every input before installing any methods.
+      # Resolve every artifact before installing any methods.
       def fetch(component)
         return unless component.name && runtime_enabled?
 
         entry = manifest&.[](component.name)
-        return unless valid_entry?(entry)
+        return unless entry
 
-        artifacts = resolve_artifacts(entry.fetch("artifacts"))
-        return unless artifacts
+        directory = artifact_directory
+        artifacts = entry.fetch("artifacts").to_h do |name, (source, line)|
+          [File.join(directory, name), source && [File.expand_path(source, Rails.root), line]]
+        end
+
+        return unless artifacts.each_key.all? { |path| File.file?(path) }
 
         paths = entry.fetch("template_paths").map { |path| File.expand_path(path, Rails.root) }
         entry.merge("template_paths" => paths, "artifacts" => artifacts)
@@ -96,18 +97,15 @@ module ViewComponent
 
       def load(component, entry)
         install_bootsnap_path_remapping
-        entry.fetch("artifacts").each do |path, location|
-          source_paths[path] = location
-          require path
-
-        end
+        artifacts = entry.fetch("artifacts")
+        source_paths.merge!(artifacts)
+        artifacts.each_key { |path| require(path) }
 
         component.__vc_compiler.precompiled_digests = Ractor.make_shareable(entry.fetch("cache_digests"))
         component.instance_variable_set(
           :@__vc_collection_arguments,
           Ractor.make_shareable(entry.fetch("collection_arguments"))
         )
-        component.__vc_apply_precompiled_default_slots(entry.fetch("default_slots"))
         component.__vc_load_translations(entry["translations"])
       end
 
@@ -164,64 +162,26 @@ module ViewComponent
         nil
       end
 
-      def valid_entry?(entry)
-        entry.is_a?(Hash) &&
-          entry["collection_arguments"].is_a?(Hash) &&
-          entry["default_slots"].is_a?(Hash) &&
-          entry["cache_digests"].is_a?(Hash) &&
-          entry["template_paths"].is_a?(Array) &&
-          entry["template_paths"].all?(String) &&
-          entry["artifacts"].is_a?(Hash) &&
-          !entry["artifacts"].empty?
-      end
-
-      def resolve_artifacts(artifacts)
-        resolved = artifacts.map { |relative, metadata| resolve_artifact(relative, metadata) }
-        return unless resolved.all?
-
-        resolved.to_h
-      end
-
-      def resolve_artifact(relative, metadata)
-        return unless relative.is_a?(String) && ARTIFACT_PATH.match?(relative)
-        return unless metadata.is_a?(Array) && metadata.size == 2
-
-        source, line = metadata
-        return unless source.nil? || source.is_a?(String)
-        return unless line.is_a?(Integer)
-
-        path = File.join(artifact_directory, relative)
-        return unless File.file?(path)
-
-        [path, source && [File.expand_path(source, Rails.root), line]]
-      end
-
       def build_entry(component)
         compiler = component.__vc_compiler
-        directory = Digest::SHA256.hexdigest(component.name)
-        artifacts = compiler.templates.each_with_index.to_h do |template, index|
-          write_artifact(directory, index, template.precompiled_artifact)
-        end
-
         {
-          "artifacts" => artifacts,
+          "artifacts" => compiler.templates.to_h { |template| write_artifact(template.precompiled_artifact) },
           "template_paths" => compiler.templates.grep(Template::File).map { |template| stored_path(template.path) },
           "collection_arguments" => component.instance_variable_get(:@__vc_collection_arguments),
-          "default_slots" => component.registered_slots.transform_values { |config| config[:default_method] },
           "cache_digests" => compiler.precompiled_digests,
           "translations" => plain_hash(component.__vc_i18n_backend&.translations(do_init: true))
         }
       end
 
-      def write_artifact(directory, index, artifact)
+      # Generated sources name their class and methods, so their fingerprints are unique.
+      def write_artifact(artifact)
         source = artifact.source_path && stored_path(artifact.source_path)
-        fingerprint = Digest::SHA256.hexdigest(Marshal.dump([source, artifact.source, artifact.source_line]))
-        relative = "#{directory}/#{fingerprint}/#{index}.rb"
-        path = artifact_directory.join(relative)
+        name = "#{Digest::SHA256.hexdigest(Marshal.dump([source, artifact.source, artifact.source_line]))}.rb"
+        path = artifact_directory.join(name)
         write_atomically(path, artifact.source)
         source_paths[path.to_s] = [File.expand_path(source, Rails.root), artifact.source_line] if source
         precompile_artifact(path)
-        [relative, [source, artifact.source_line]]
+        [name, [source, artifact.source_line]]
       end
 
       def precompile_artifact(path)
@@ -249,16 +209,9 @@ module ViewComponent
       end
 
       def prune_artifacts(entries)
-        keep = entries.values.flat_map { |entry| entry.fetch("artifacts").keys }.to_set
+        keep = entries.each_value.flat_map { |entry| entry.fetch("artifacts").keys }
         directory = artifact_directory
-        Dir.glob("**/*", base: directory).reverse_each do |relative|
-          path = directory.join(relative)
-          if path.directory?
-            path.rmdir if path.empty?
-          elsif relative.end_with?(".rb") && !keep.include?(relative)
-            path.delete
-          end
-        end
+        (Dir.glob("*.rb", base: directory) - keep).each { |name| File.delete(directory.join(name)) }
       end
 
       def install_bootsnap_path_remapping

@@ -21,27 +21,16 @@ module ViewComponent
     end
 
     def compile(raise_errors: false, force: false)
-      if compiled? && !force
-        validate! if raise_errors
-        return
-      end
-
+      return if compiled? && !force
       return if @component == ViewComponent::Base
 
       @lock.synchronize do
-        # A concurrent compile may have finished while we waited.
-        if compiled? && !force
-          validate! if raise_errors
-          return
-        end
+        # this check is duplicated so that concurrent compile calls can still
+        # early exit
+        return if compiled? && !force
 
         entry = PrecompiledTemplateCache.fetch(@component) if !force && defined?(PrecompiledTemplateCache)
         prepare_templates(entry&.fetch("template_paths"), raise_errors)
-        if entry && entry.fetch("artifacts").size != @templates.size
-          # The runtime class no longer matches the build. Rediscover its sidecars too.
-          entry = nil
-          prepare_templates(nil, raise_errors)
-        end
 
         if entry
           PrecompiledTemplateCache.load(@component, entry)
@@ -49,18 +38,21 @@ module ViewComponent
           if template_errors.present?
             raise TemplateError.new(template_errors) if raise_errors
 
+            # this return is load bearing, and prevents the component from being considered "compiled?"
             return false
           end
 
           @component.__vc_build_collection_arguments
           validate! if raise_errors
           @templates.each(&:compile_to_component)
-          @component.__vc_register_default_slots
           @component.__vc_build_i18n_backend
         end
 
-        define_render_template_dispatcher
+        define_render_template_for
+
         @component.__vc_cache_output = @component.__vc_caches_output?
+
+        @component.__vc_register_default_slots
 
         CompileCache.register(@component)
 
@@ -133,7 +125,7 @@ module ViewComponent
       @_template_errors = nil
     end
 
-    def define_render_template_dispatcher
+    def define_render_template_for
       @component.silence_redefinition_of_method(:render_template_for)
 
       # Keep template references local to this method's owner, including when
@@ -141,8 +133,29 @@ module ViewComponent
       methods = Module.new
       @templates.each_with_index { |template, index| methods.const_set(:"TEMPLATE_#{index}", template) }
 
-      methods.const_set(:COMPILER, self) unless @templates.one?
-      body = render_template_body
+      if @templates.one?
+        template = @templates.first
+        body = <<~RUBY
+          @current_template = TEMPLATE_0
+          #{template.safe_method_call}
+        RUBY
+      else
+        methods.const_set(:COMPILER, self)
+        calls = @templates
+          .each_with_index
+          .map do |template, index|
+            "when TEMPLATE_#{index}\n#{template.safe_method_call}"
+          end
+          .join("\n")
+        body = <<~RUBY
+          @current_template = COMPILER.find_templates_for(details).first
+          case @current_template
+          #{calls}
+          else
+            raise ViewComponent::MissingTemplateError.new(self.class.name, @lookup_context)
+          end
+        RUBY
+      end
 
       methods.module_eval(
         <<~RUBY,
@@ -155,41 +168,11 @@ module ViewComponent
       )
       @component.define_method(:render_template_for, methods.instance_method(:render_template_for))
 
-      update_descendant_render_template_calls
-    end
-
-    def update_descendant_render_template_calls
       # Descendants retain these unbound methods for render_parent.
       render_method = @component.instance_method(:render_template_for)
       @component.descendants.each do |descendant|
         ancestor_calls = descendant.instance_variable_get(:@__vc_ancestor_calls)
         ancestor_calls&.map! { |call| (call.owner == @component) ? render_method : call }
-      end
-    end
-
-    def render_template_body
-      if @templates.one?
-        template = @templates.first
-        <<~RUBY
-          @current_template = TEMPLATE_0
-          #{template.safe_method_call}
-        RUBY
-      else
-        calls = @templates
-          .each_with_index
-          .map do |template, index|
-            "when TEMPLATE_#{index}\n#{template.safe_method_call}"
-          end
-          .join("\n")
-
-        <<~RUBY
-          @current_template = COMPILER.find_templates_for(details).first
-          case @current_template
-          #{calls}
-          else
-            raise ViewComponent::MissingTemplateError.new(self.class.name, @lookup_context)
-          end
-        RUBY
       end
     end
 

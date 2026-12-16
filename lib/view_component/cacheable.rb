@@ -53,7 +53,6 @@ module ViewComponent
       #
       # @param methods [Array<Symbol>] Methods whose values form the cache key.
       # @param options [Hash] `:if` and/or `:unless` conditions.
-      #
       # @return [void]
       def cache_on(*methods, **options, &block)
         if block
@@ -128,7 +127,6 @@ module ViewComponent
     # and the values declared with `cache_on`. Override for full control.
     #
     # @param view_context [ActionView::Base]
-    #
     # @return [String]
     def cache_key(view_context = nil)
       lookup_context = view_context&.lookup_context
