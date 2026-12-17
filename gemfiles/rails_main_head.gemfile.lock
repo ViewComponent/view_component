@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: b3fb599f150b9474133c70a746a86b7b6486a886
+  revision: 845f2c57d5e06ec170b95efa8f40934bea956f95
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -166,7 +166,7 @@ GEM
     cuprite (1.0)
       capybara (~> 3.0)
       ferrum (~> 1.0)
-    date (3.7.0)
+    date (3.7.1)
     diff-lcs (1.6.2)
     drb (2.3.0)
     dry-initializer (3.2.0)
@@ -204,7 +204,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
-    json (3.3.0)
+    json (3.3.1)
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
@@ -382,7 +382,7 @@ GEM
     standard-performance (1.9.0)
       lint_roller (~> 1.1)
       rubocop-performance (~> 1.26.0)
-    stringio (3.2.2)
+    stringio (3.2.3)
     table_tennis (1.0.0)
       csv (~> 3.3)
       ffi (~> 1.17)
@@ -406,7 +406,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    uri (1.1.3)
+    uri (1.1.4)
     useragent (0.16.11)
     warning (1.6.0)
     websocket (1.2.11)
