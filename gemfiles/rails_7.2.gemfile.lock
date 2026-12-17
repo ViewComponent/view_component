@@ -128,7 +128,7 @@ GEM
     cuprite (1.0)
       capybara (~> 3.0)
       ferrum (~> 1.0)
-    date (3.7.0)
+    date (3.7.1)
     diff-lcs (1.6.2)
     drb (2.3.0)
     dry-initializer (3.2.0)
