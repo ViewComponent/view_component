@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: 845f2c57d5e06ec170b95efa8f40934bea956f95
+  revision: 115109a1adb9002a59ae366411a87c57b0f4583d
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -262,7 +262,7 @@ GEM
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
       rack
-    psych (5.5.4)
+    psych (5.5.5)
       date
       stringio
     public_suffix (7.1.0)
