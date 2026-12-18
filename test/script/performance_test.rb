@@ -29,7 +29,18 @@ class PerformanceTest < Minitest::Test
       rails_version = Regexp.escape(Gem.loaded_specs.fetch("rails").version.to_s)
       assert_match(/\A#{rails_version}( \(\h{12}\))?\z/, results.dig("gems", "rails"))
       assert_equal(
-        %w[component inline_call inline_erb_template slots collection cold_digest boot executor],
+        %w[
+          component
+          inline_call
+          inline_erb_template
+          slots
+          collection
+          cold_digest
+          boot
+          bootsnap_boot
+          precompiled_boot
+          executor
+        ],
         results["scenarios"].keys
       )
       results["scenarios"].each_value do |scenario|
@@ -40,6 +51,11 @@ class PerformanceTest < Minitest::Test
           assert_operator(scenario[key], :>, 0)
         end
       end
+
+      assert_operator(results.dig("scenarios", "boot", "total_boot_allocations"), :>, 0)
+      assert_operator(results.dig("scenarios", "bootsnap_boot", "total_boot_allocations"), :>, 0)
+      assert_operator(results.dig("scenarios", "precompiled_boot", "artifact_hits"), :>, 0)
+      assert_operator(results.dig("scenarios", "precompiled_boot", "total_boot_allocations"), :>, 0)
     end
   end
 
@@ -142,6 +158,51 @@ class PerformanceTest < Minitest::Test
         assert_equal(1, status.exitstatus, "#{stdout}\n#{stderr}")
         assert_includes(stdout, "Ratio regressed by more than 5.0%: #{name}.")
       end
+    end
+  end
+
+  def test_comparison_reports_precompiled_boot_savings_against_bootsnap
+    Dir.mktmpdir do |directory|
+      base = File.join(directory, "base.json")
+      head = File.join(directory, "head.json")
+      scenario = lambda do |total_boot_ms, total_boot_allocations, artifact_hits = nil|
+        result = {
+          "ratio" => 1.0,
+          "ratios" => [1.0],
+          "component_ms" => 10.0,
+          "component_times_ms" => [10.0],
+          "component_allocations" => 100,
+          "total_boot_times_ms" => [total_boot_ms],
+          "total_boot_allocations" => total_boot_allocations
+        }
+        result["artifact_hits"] = artifact_hits if artifact_hits
+        result
+      end
+
+      results = {
+        "rails" => "8.1",
+        "ruby" => RUBY_DESCRIPTION,
+        "gems" => {},
+        "scenarios" => {
+          "bootsnap_boot" => scenario.call(1000, 10000),
+          "precompiled_boot" => scenario.call(800, 5000, 6)
+        }
+      }
+      File.write(base, JSON.generate(results))
+      File.write(head, JSON.generate(results))
+
+      stdout, stderr, status = Open3.capture3(
+        RbConfig.ruby,
+        File.join(ROOT, "performance/compare.rb"),
+        base,
+        head
+      )
+
+      assert(status.success?, "#{stdout}\n#{stderr}")
+      assert_includes(
+        stdout,
+        "Precompiled boot vs Bootsnap head boot: 1000.000ms → 800.000ms (-20.0%), allocations 10000 → 5000 (-50.0%), 6 artifact hits."
+      )
     end
   end
 end

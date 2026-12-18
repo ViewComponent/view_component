@@ -97,16 +97,15 @@ module ViewComponent
       end
 
       def load(component, entry)
-        install_bootsnap_path_remapping
         artifacts = entry.fetch("artifacts")
-        source_paths.merge!(artifacts)
-        artifacts.each_key { |path| require(path) }
+        unless artifacts.empty?
+          install_bootsnap_path_remapping
+          source_paths.merge!(artifacts)
+          artifacts.each_key { |path| Kernel.load(path) }
+        end
 
         component.__vc_compiler.precompiled_digests = Ractor.make_shareable(entry.fetch("cache_digests"))
-        component.instance_variable_set(
-          :@__vc_collection_arguments,
-          Ractor.make_shareable(entry.fetch("collection_arguments"))
-        )
+        component.__vc_load_precompiled_collection_arguments(entry.fetch("collection_arguments"))
         component.__vc_load_translations(entry["translations"])
       end
 
@@ -135,11 +134,24 @@ module ViewComponent
       end
 
       def artifact_directory
-        Pathname.new("#{Bootsnap::CompileCache::ISeq.cache_dir}-view-component").expand_path
+        cache_paths[1]
       end
 
       def manifest_path
-        artifact_directory.join("manifest")
+        cache_paths[2]
+      end
+
+      def cache_paths
+        cache_dir = bootsnap_cache_dir
+        paths = state[:cache_paths]
+        return paths if paths&.first == cache_dir
+
+        directory = Pathname.new("#{cache_dir}-view-component").expand_path
+        state[:cache_paths] = [cache_dir, directory, directory.join("manifest")]
+      end
+
+      def bootsnap_cache_dir
+        Bootsnap::CompileCache::ISeq.cache_dir
       end
 
       def manifest_version
@@ -166,9 +178,11 @@ module ViewComponent
       def build_entry(component)
         compiler = component.__vc_compiler
         {
-          "artifacts" => compiler.templates.to_h { |template| write_artifact(template.precompiled_artifact) },
+          "artifacts" => compiler.templates.reject(&:inline_call?).to_h { |template|
+            write_artifact(template.precompiled_artifact)
+          },
           "template_paths" => compiler.templates.grep(Template::File).map { |template| stored_path(template.path) },
-          "collection_arguments" => component.instance_variable_get(:@__vc_collection_arguments),
+          "collection_arguments" => component.__vc_precompiled_collection_arguments,
           "cache_digests" => compiler.precompiled_digests,
           "translations" => plain_hash(component.__vc_i18n_backend&.translations(do_init: true))
         }
@@ -212,14 +226,10 @@ module ViewComponent
       def prune_artifacts(entries)
         keep = entries.each_value.flat_map { |entry| entry.fetch("artifacts").keys }
         directory = artifact_directory
-        # Visit files before their directories to clean up earlier, nested builds.
-        (Dir.glob("**/*", base: directory) - keep).reverse_each do |name|
-          path = directory.join(name)
-          if path.directory?
-            path.rmdir if path.empty?
-          elsif name.end_with?(".rb")
-            path.delete
-          end
+        Dir.children(directory).each do |name|
+          next unless name.end_with?(".rb") && !keep.include?(name)
+
+          directory.join(name).delete
         end
       end
 

@@ -23,22 +23,25 @@ class BootsnapSandboxTest < Minitest::Test
       warm = JSON.parse(run_sandbox("boot"))
       assert_operator(warm.fetch("hits"), :>, 0)
       assert_equal("Hello, World!", warm.fetch("rendered"))
+      assert_equal("Email World", warm.fetch("email_call"))
       assert_equal("item", warm.fetch("collection"))
       assert_equal(File.join(@root, "app/components/greeting_component.html.erb"), warm.fetch("location").first)
 
+      recompiled = JSON.parse(run_sandbox("boot_recompile"))
+      assert_equal(warm.fetch("location"), recompiled.fetch("location"))
+      assert_equal("Hello, World!", recompiled.fetch("rendered"))
+      assert_equal("Email World", recompiled.fetch("email_call"))
+      assert_operator(recompiled.fetch("hits"), :>, warm.fetch("hits"))
+
       directory = File.dirname(manifest)
       artifact = Dir[File.join(directory, "*.rb")].fetch(0)
-      # Leave the artifact in the previous layout until the next build.
-      legacy = File.join(directory, "component")
-      FileUtils.mkdir_p(File.join(legacy, "fingerprint"))
-      File.rename(artifact, File.join(legacy, "fingerprint", "0.rb"))
+      File.delete(artifact)
       missing_artifact = JSON.parse(run_sandbox("boot"))
       assert_equal("Hello, World!", missing_artifact.fetch("rendered"))
       assert_equal(0, missing_artifact.fetch("hits"))
 
       run_sandbox("build")
       assert_path_exists(artifact)
-      refute_path_exists(legacy)
 
       File.delete(manifest)
       fallback = JSON.parse(run_sandbox("boot"))
@@ -78,6 +81,8 @@ class BootsnapSandboxTest < Minitest::Test
             def initialize(item:)
               @item = item
             end
+
+            def call_email = "Email \#{@item}"
 
             def default_heading = @item
           end

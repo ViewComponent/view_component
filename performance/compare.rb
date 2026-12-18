@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 # Compares performance/measure.rb runs and fails when any scenario's
-# render, cold digest, boot, or development executor ratio regresses by
+# render, cold digest, boot, Bootsnap boot, precompiled boot, or development executor ratio regresses by
 # more than THRESHOLD (default 0.05), or its absolute component time regresses
 # by more than TIME_THRESHOLD (default 0.10). Ratios cancel out machine noise,
 # while absolute times catch dependency changes that slow components and
@@ -29,8 +29,17 @@ base, head = ARGV.map do |path|
     "scenarios" => runs.first["scenarios"].to_h do |name, scenario|
       ratios = runs.flat_map { |run| run.dig("scenarios", name, "ratios") || [] }
       times = runs.flat_map { |run| run.dig("scenarios", name, "component_times_ms") || [] }
+      total_boot_times = runs.flat_map { |run| run.dig("scenarios", name, "total_boot_times_ms") || [] }
+      total_boot_allocations = runs.filter_map { |run| run.dig("scenarios", name, "total_boot_allocations") }
+      artifact_hits = runs.filter_map { |run| run.dig("scenarios", name, "artifact_hits") }
       scenario = scenario.merge("ratio" => median.call(ratios), "ratios" => ratios)
       scenario = scenario.merge("component_ms" => median.call(times), "component_times_ms" => times) if times.any?
+      scenario = scenario.merge("total_boot_ms" => median.call(total_boot_times)) if total_boot_times.any?
+      if total_boot_allocations.any?
+        scenario = scenario.merge("total_boot_allocations" => median.call(total_boot_allocations))
+      end
+
+      scenario = scenario.merge("artifact_hits" => median.call(artifact_hits)) if artifact_hits.any?
       [name, scenario]
     end
   )
@@ -43,7 +52,7 @@ percent = -> (value) { "#{(value * 100).round(1)}%" }
 puts("### ViewComponent performance (Rails #{head["rails"]}, #{head["ruby"].split.first(2).join(" ")})")
 puts
 puts(
-  "Ratios are component render time / equivalent partial render time; for `cold_digest`, cold component digest time / cold partial digest time; for `boot`, time spent in ViewComponent during boot / the rest of boot; and for `executor`, development executor time with ViewComponent / Rails alone. Lower is faster. Times are median absolute component times, measured on the same runner."
+  "Ratios are component render time / equivalent partial render time; for `cold_digest`, cold component digest time / cold partial digest time; for boot scenarios, time spent in ViewComponent during boot / the rest of boot; and for `executor`, development executor time with ViewComponent / Rails alone. Lower is faster. Times are median absolute component times, measured on the same runner."
 )
 puts
 base_gems = base.fetch("gems", {}).except("view_component")
@@ -104,6 +113,26 @@ head["scenarios"].each do |name, current|
 end
 
 puts
+ordinary_boot = head.dig("scenarios", "bootsnap_boot") || head.dig("scenarios", "boot")
+precompiled_boot = head.dig("scenarios", "precompiled_boot")
+if ordinary_boot && precompiled_boot
+  boot_change = precompiled_boot["total_boot_ms"].to_f / ordinary_boot["total_boot_ms"] - 1
+  allocation_change = precompiled_boot["total_boot_allocations"].to_f / ordinary_boot["total_boot_allocations"] - 1
+  puts(
+    format(
+      "Precompiled boot vs #{head.dig("scenarios", "bootsnap_boot") ? "Bootsnap" : "ordinary"} head boot: %.3fms → %.3fms (%+.1f%%), allocations %d → %d (%+.1f%%), %d artifact hits.",
+      ordinary_boot["total_boot_ms"],
+      precompiled_boot["total_boot_ms"],
+      boot_change * 100,
+      ordinary_boot["total_boot_allocations"],
+      precompiled_boot["total_boot_allocations"],
+      allocation_change * 100,
+      precompiled_boot["artifact_hits"]
+    )
+  )
+  puts
+end
+
 if ratio_regressions.empty? && time_regressions.empty?
   puts(
     "No ratio regressed by more than #{percent.call(threshold)} and no time by more than #{percent.call(time_threshold)}."

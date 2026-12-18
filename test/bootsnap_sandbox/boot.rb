@@ -44,12 +44,21 @@ else
   BootsnapSandbox.require_environment!
 
   template = GreetingComponent.__vc_compiler.templates.first
+  email_call = GreetingComponent.new(item: "World").send(:_call_email__greeting_component)
+  location = GreetingComponent.instance_method(template.call_method_name).source_location
+  if ARGV.first == "boot_recompile"
+    ViewComponent::CompileCache.invalidate_class!(GreetingComponent)
+    GreetingComponent.__vc_compile
+    location = GreetingComponent.instance_method(template.call_method_name).source_location
+  end
+
   puts(
     JSON.generate(
       rendered: ActionController::Base.render(GreetingComponent.new(item: "World")).strip,
+      email_call: email_call,
       digest: GreetingComponent.cache_digest,
       collection: GreetingComponent.__vc_collection_parameter,
-      location: GreetingComponent.instance_method(template.call_method_name).source_location,
+      location: location,
       hits: hits.size
     )
   )

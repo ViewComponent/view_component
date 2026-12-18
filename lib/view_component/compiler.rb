@@ -34,6 +34,7 @@ module ViewComponent
 
         if entry
           PrecompiledTemplateCache.load(@component, entry)
+          @templates.each { |template| template.compile_to_component if template.inline_call? }
         else
           if template_errors.present?
             raise TemplateError.new(template_errors) if raise_errors

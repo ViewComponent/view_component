@@ -46,6 +46,46 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     end
   end
 
+  def test_inline_call_templates_do_not_create_artifacts
+    component = InlineInheritedComponent
+    component.__vc_compile(force: true)
+    expected_output = render_inline(component.new).to_html
+    compiler = component.__vc_compiler
+
+    with_cache do |cache, _directory|
+      write_manifest(cache, component)
+      assert_empty(cache.fetch(component).fetch("artifacts"))
+
+      ViewComponent::CompileCache.invalidate_class!(component)
+      compiler.compile
+
+      assert_equal(expected_output, render_inline(component.new).to_html)
+    end
+
+  ensure
+    component&.__vc_compile(force: true)
+  end
+
+  def test_precompiled_artifacts_reload_after_invalidation
+    component = CurrentTemplateComponent
+    component.__vc_compile(force: true)
+    compiler = component.__vc_compiler
+    template = compiler.templates.find { |item| item.type == :file }
+    expected_output = render_inline(component.new).to_html
+
+    with_cache do |cache, _directory|
+      write_manifest(cache, component)
+      ViewComponent::CompileCache.invalidate_class!(component)
+      compiler.compile
+
+      assert(component.method_defined?(template.call_method_name))
+      assert_equal(expected_output, render_inline(component.new).to_html)
+    end
+
+  ensure
+    component&.__vc_compile(force: true)
+  end
+
   def test_precompiled_artifacts_preserve_template_source_locations
     return unless defined?(RubyVM::InstructionSequence)
 
@@ -262,18 +302,36 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     with_cache do |cache, directory|
       current = directory.join("current.rb")
       obsolete = directory.join("obsolete.rb")
-      other = directory.join("nested/data.txt")
+      other = directory.join("data.txt")
       cache.send(:write_atomically, current, "current")
       cache.send(:write_atomically, obsolete, "obsolete")
       cache.send(:write_atomically, other, "keep")
-      cache.send(:write_atomically, directory.join("nested/obsolete.rb"), "obsolete")
 
       cache.send(:prune_artifacts, {"component" => {"artifacts" => {"current.rb" => []}}})
 
       assert_path_exists(current)
       refute_path_exists(obsolete)
-      assert_equal([other], other.dirname.children)
+      assert_path_exists(other)
     end
+  end
+
+  def test_cache_paths_are_reused_and_follow_bootsnap_cache_directory
+    cache = ViewComponent::PrecompiledTemplateCache
+
+    cache.stub(:bootsnap_cache_dir, "/tmp/bootsnap-first") do
+      first_directory = cache.send(:artifact_directory)
+      assert_same(first_directory, cache.send(:artifact_directory))
+      assert_equal(first_directory.join("manifest"), cache.send(:manifest_path))
+    end
+
+    cache.stub(:bootsnap_cache_dir, "/tmp/bootsnap-second") do
+      second_directory = cache.send(:artifact_directory)
+      assert_equal(Pathname.new("/tmp/bootsnap-second-view-component"), second_directory)
+      assert_equal(second_directory.join("manifest"), cache.send(:manifest_path))
+    end
+
+  ensure
+    cache&.send(:state)&.delete(:cache_paths)
   end
 
   private
@@ -283,9 +341,11 @@ class PrecompiledTemplateCacheTest < ViewComponent::TestCase
     Dir.mktmpdir do |path|
       directory = Pathname.new(path).realpath
       cache.stub(:artifact_directory, directory) do
-        cache.stub(:runtime_enabled?, true) do
-          cache.stub(:install_bootsnap_path_remapping, nil) do
-            cache.stub(:precompile_artifact, nil) { yield(cache, directory) }
+        cache.stub(:manifest_path, directory.join("manifest")) do
+          cache.stub(:runtime_enabled?, true) do
+            cache.stub(:install_bootsnap_path_remapping, nil) do
+              cache.stub(:precompile_artifact, nil) { yield(cache, directory) }
+            end
           end
         end
       end
