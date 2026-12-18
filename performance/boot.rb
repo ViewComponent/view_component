@@ -8,10 +8,30 @@
 
 start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 start_allocations = GC.stat(:total_allocated_objects)
+mode = ARGV[1]
 
 require "bundler/setup"
 require "json"
 require "logger"
+
+artifact_hits = []
+if %w[build bootsnap_warmup bootsnap precompiled].include?(mode)
+  require "bootsnap"
+
+  Bootsnap.setup(
+    cache_dir: ENV.fetch("BOOTSNAP_CACHE_DIR"),
+    development_mode: false,
+    load_path_cache: false,
+    readonly: %w[bootsnap precompiled].include?(mode)
+  )
+
+  if mode == "precompiled"
+    artifact_directory = "#{Bootsnap::CompileCache::ISeq.cache_dir}-view-component"
+    Bootsnap.instrumentation = -> (event, path) do
+      artifact_hits << path if event == :hit && path.start_with?("#{artifact_directory}/")
+    end
+  end
+end
 
 view_component = {"seconds" => 0.0, "allocations" => 0}
 measure = lambda do |&block|
@@ -43,12 +63,22 @@ BootApp.config.before_eager_load do |app|
   measure.call { Rails.autoloaders.main.eager_load_dir(app.root.join("app/components").to_s) }
 end
 
+if mode == "build"
+  require "rake"
+
+  BootApp.load_tasks
+  Rake::Task["view_component:precompile"].invoke
+  exit
+end
+
 ActiveSupport::Notifications.subscribe("compile.view_component") do |event|
   view_component["seconds"] += event.duration / 1000
   view_component["allocations"] += event.allocations
 end
 
 BootApp.initialize!
+
+raise "precompiled boot did not hit any component artifacts" if mode == "precompiled" && artifact_hits.empty?
 
 total_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
 total_allocations = GC.stat(:total_allocated_objects) - start_allocations
@@ -59,6 +89,9 @@ puts(
     "rest" => {
       "seconds" => total_seconds - view_component["seconds"],
       "allocations" => total_allocations - view_component["allocations"]
-    }
+    },
+    "total_seconds" => total_seconds,
+    "total_allocations" => total_allocations,
+    "artifact_hits" => artifact_hits.length
   )
 )

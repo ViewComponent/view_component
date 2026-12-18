@@ -109,6 +109,8 @@ GEM
       parser (>= 2.4)
       smart_properties
     bigdecimal (4.1.4)
+    bootsnap (1.27.0)
+      msgpack (~> 1.5)
     builder (3.3.0)
     capybara (3.40.0)
       addressable
@@ -206,6 +208,7 @@ GEM
     minitest-mock (5.27.0)
     minitest-strict (1.0.1)
       minitest (>= 5.21, < 7)
+    msgpack (1.8.7)
     mutex_m (0.3.0)
     net-imap (0.6.9)
       date
@@ -435,6 +438,7 @@ DEPENDENCIES
   appraisal-run (~> 1.1)
   benchmark-ips (~> 2)
   better_html
+  bootsnap (~> 1.18)
   bundler
   capybara (~> 3)
   cuprite

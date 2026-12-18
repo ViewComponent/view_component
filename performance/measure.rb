@@ -156,6 +156,9 @@ Dir.mktmpdir do |root|
   component_count = Integer(ENV.fetch("BOOT_COMPONENTS", 300))
   raise "BOOT_COMPONENTS must be at least 2" if component_count < 2
 
+  FileUtils.mkdir_p(File.join(root, "config"))
+  File.write(File.join(root, "config/environment.rb"), "BootApp.initialize!\n")
+
   # A helper included by every component makes dependencies converge and form
   # cycles, rather than only following the mostly tree-shaped template renders.
   shared_components = (([component_count - 6, 0].max)...component_count).to_a
@@ -260,14 +263,18 @@ Dir.mktmpdir do |root|
 
   results["cold_digest"] = measure.call("cold_digest", digest_reference, digest_scenario)
 
-  boot = lambda do
+  boot = lambda do |mode: nil, cache_dir: nil|
+    environment = {"VIEW_COMPONENT_LIB" => view_component_lib}
+    environment["BOOTSNAP_CACHE_DIR"] = cache_dir if cache_dir
+    arguments = [RbConfig.ruby, File.expand_path("boot.rb", __dir__), root]
+    arguments << mode if mode
     output = IO.popen(
-      {"VIEW_COMPONENT_LIB" => view_component_lib},
-      [RbConfig.ruby, File.expand_path("boot.rb", __dir__), root],
+      environment,
+      arguments,
       &:read
     )
     raise "boot failed" unless $?.success?
-    JSON.parse(output)
+    (mode == "build") ? output : JSON.parse(output)
   end
 
   boot.call
@@ -280,7 +287,9 @@ Dir.mktmpdir do |root|
     "component_ms" => median.call(samples.map { |sample| sample["view_component"]["seconds"] }) * 1000,
     "component_times_ms" => samples.map { |sample| sample["view_component"]["seconds"] * 1000 },
     "reference_allocations" => median.call(samples.map { |sample| sample["rest"]["allocations"] }),
-    "component_allocations" => median.call(samples.map { |sample| sample["view_component"]["allocations"] })
+    "component_allocations" => median.call(samples.map { |sample| sample["view_component"]["allocations"] }),
+    "total_boot_times_ms" => samples.map { |sample| sample["total_seconds"] * 1000 },
+    "total_boot_allocations" => median.call(samples.map { |sample| sample["total_allocations"] })
   }
   puts(
     format(
@@ -292,6 +301,82 @@ Dir.mktmpdir do |root|
     )
   )
   results["boot"] = result
+
+  precompiled_cache_available = File.file?(
+    File.join(view_component_lib, "view_component/precompiled_template_cache.rb")
+  ) &&
+    Gem::Specification.find_all_by_name("bootsnap").any?
+
+  if precompiled_cache_available
+    bootsnap_cache_dir = File.join(root, "bootsnap-cache")
+    control_cache_dir = File.join(root, "bootsnap-control-cache")
+    boot.call(mode: "build", cache_dir: bootsnap_cache_dir)
+
+    boot.call(mode: "bootsnap_warmup", cache_dir: control_cache_dir)
+    bootsnap_samples = Array.new(passes) { boot.call(mode: "bootsnap", cache_dir: control_cache_dir) }
+    bootsnap_ratios = bootsnap_samples.map do |sample|
+      sample["view_component"]["seconds"] / sample["rest"]["seconds"]
+    end
+
+    bootsnap_result = {
+      "ratio" => median.call(bootsnap_ratios),
+      "ratios" => bootsnap_ratios,
+      "reference_ms" => median.call(bootsnap_samples.map { |sample| sample["rest"]["seconds"] }) * 1000,
+      "component_ms" => median.call(bootsnap_samples.map { |sample| sample["view_component"]["seconds"] }) * 1000,
+      "component_times_ms" => bootsnap_samples.map { |sample| sample["view_component"]["seconds"] * 1000 },
+      "reference_allocations" => median.call(bootsnap_samples.map { |sample| sample["rest"]["allocations"] }),
+      "component_allocations" => median.call(bootsnap_samples.map { |sample| sample["view_component"]["allocations"] }),
+      "total_boot_times_ms" => bootsnap_samples.map { |sample| sample["total_seconds"] * 1000 },
+      "total_boot_allocations" => median.call(bootsnap_samples.map { |sample| sample["total_allocations"] }),
+      "artifact_hits" => median.call(bootsnap_samples.map { |sample| sample["artifact_hits"] })
+    }
+    puts(
+      format(
+        "%-20s ratio %.3f  view_component %.3fms  rest of boot %.3fms  artifacts %d",
+        "bootsnap_boot",
+        bootsnap_result["ratio"],
+        bootsnap_result["component_ms"],
+        bootsnap_result["reference_ms"],
+        bootsnap_result["artifact_hits"]
+      )
+    )
+    results["bootsnap_boot"] = bootsnap_result
+
+    precompiled_warmup = boot.call(mode: "precompiled", cache_dir: bootsnap_cache_dir)
+    raise "precompiled warm-up did not use component artifacts" unless precompiled_warmup["artifact_hits"].positive?
+
+    precompiled_samples = Array.new(passes) { boot.call(mode: "precompiled", cache_dir: bootsnap_cache_dir) }
+    hits = precompiled_samples.map { |sample| sample["artifact_hits"] }
+    result = {
+      "ratio" => median.call(
+        precompiled_samples.map { |sample| sample["view_component"]["seconds"] / sample["rest"]["seconds"] }
+      ),
+      "ratios" => precompiled_samples.map do |sample|
+        sample["view_component"]["seconds"] / sample["rest"]["seconds"]
+      end,
+      "reference_ms" => median.call(precompiled_samples.map { |sample| sample["rest"]["seconds"] }) * 1000,
+      "component_ms" => median.call(precompiled_samples.map { |sample| sample["view_component"]["seconds"] }) * 1000,
+      "component_times_ms" => precompiled_samples.map { |sample| sample["view_component"]["seconds"] * 1000 },
+      "reference_allocations" => median.call(precompiled_samples.map { |sample| sample["rest"]["allocations"] }),
+      "component_allocations" => median.call(
+        precompiled_samples.map { |sample| sample["view_component"]["allocations"] }
+      ),
+      "total_boot_times_ms" => precompiled_samples.map { |sample| sample["total_seconds"] * 1000 },
+      "total_boot_allocations" => median.call(precompiled_samples.map { |sample| sample["total_allocations"] }),
+      "artifact_hits" => median.call(hits)
+    }
+    puts(
+      format(
+        "%-20s ratio %.3f  view_component %.3fms  rest of boot %.3fms  artifacts %d",
+        "precompiled_boot",
+        result["ratio"],
+        result["component_ms"],
+        result["reference_ms"],
+        result["artifact_hits"]
+      )
+    )
+    results["precompiled_boot"] = result
+  end
 
   # Non-template directories also contribute to the polling watcher's glob cost.
   (component_count * 2).times do |i|

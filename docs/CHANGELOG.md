@@ -10,7 +10,17 @@ nav_order: 6
 
 ## main
 
+* Speed up collection rendering without a spacer component by appending rendered strings to an Action View output buffer.
+
+    *Joel Hawksley*
+
 * Retry transient Chrome download failures in Primer ViewComponents compatibility CI.
+
+    *Joel Hawksley*
+
+* Precompile component templates, cache digests, and translations at build time with Bootsnap.
+
+    *Joel Hawksley*
 
 * Reduce allocations when setting slots: slot setters forward their arguments instead of collecting them into an Array and a Hash.
 
@@ -22,7 +32,11 @@ nav_order: 6
 
 * Fix configuration documentation generation with YARD 0.9.47 and shorten the Primer ViewComponents CI checkout path to fit Unix socket limits.
 
+    *Joel Hawksley*
+
 * Fix spurious missing-template digest errors for ERB renders of namespaced factory methods with Rails' regex tracker.
+
+    *Joel Hawksley*
 
 * Benchmark pull requests against the base branch's dependencies and compare absolute component times to catch performance regressions from dependency updates, and run more benchmark processes to reduce noise.
 

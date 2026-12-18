@@ -156,6 +156,7 @@ module ViewComponent
       # @param name [String] virtual path the source is being digested under
       # @param view_paths [ActionView::PathSet, nil] paths to check dynamic partial guesses against
       # @param nesting [Array<Module>] lexical scope of compiled template source
+      #
       # @return [Array(Array<String>, Array<String>)] synthetic virtual paths of
       #   components and partial virtual paths
       def renders_in(source, name, view_paths: nil, nesting: [])
@@ -180,8 +181,11 @@ module ViewComponent
       # @param source [String] Ruby source
       # @param name [String] virtual path the source is being digested under
       # @param view_paths [ActionView::PathSet, nil] paths to check dynamic partial guesses against
+      #
       # @yieldparam calls [Array<String>] Ruby render calls to track with the template's tracker
+      #
       # @yieldreturn [Array<String>] partial paths inferred by that tracker
+      #
       # @return [Array(Array<String>, Array<String>)] synthetic virtual paths of
       #   components and inferred partial virtual paths
       def template_renders_in(source, name, view_paths: nil, &tracker)
@@ -201,6 +205,7 @@ module ViewComponent
       # relative to the component, resolves against the component at runtime.
       #
       # @param component [Class]
+      #
       # @return [Array<String>] synthetic virtual paths of components
       def slot_renders_of(component)
         definitions = component.registered_slots.values.flat_map { |slot| slot[:renderable_hash]&.values || [slot] }
@@ -213,6 +218,7 @@ module ViewComponent
       # chosen from Prism or Ripper (Rails 7.2 through 8.1).
       #
       # @param parser [Class, Module] `ActionView::RenderParser`
+      #
       # @return [Class]
       def resolve_render_parser(parser)
         parser.is_a?(Class) ? parser : parser::Default
@@ -250,6 +256,10 @@ module ViewComponent
         register(component)
         virtual_path = virtual_path_for(component)
         return "" unless virtual_path
+
+        if Ractor.current == Ractor.main && (digest = component.__vc_compiler.precompiled_digests&.[](format))
+          return digest if default_lookup?(finder)
+        end
 
         finder ||= default_finder(format: format)
         ActionView::Digestor.digest(name: virtual_path, format: format, finder: finder)
@@ -336,30 +346,49 @@ module ViewComponent
       # never refreshed.
       #
       # @param components [Array<Class>]
+      #
       # @return [void]
+      #
       # @private
-      def precompute!(components)
+      def precompute!(components, retain_digests: false)
         # Register everything first: a registration expires every memoized
         # digest, so registering midway would discard digests already warmed.
         components.each { |component| register(component) }
 
+        components = components.reject { |component| component.__vc_compiler.precompiled_digests }
         memoizing do
           components.each do |component|
-            component.__vc_cache_digest_source = Resolver.instance.source_for(component).freeze
+            component.__vc_cache_digest_source ||= Resolver.instance.source_for(component).freeze
           end
 
           # Warms the same digest cache requests read, since a lookup context's
           # cache is shared by every context with the same details.
           components.each do |component|
+            digests = {} if retain_digests
             component.__vc_template_formats.each do |format|
-              finder = ActionView::LookupContext.new(ActionController::Base.view_paths, formats: [format])
-              component.cache_digest(finder: finder, format: format)
+              finder = ActionView::LookupContext.new(
+                ActionController::Base.view_paths,
+                formats: [format],
+                locale: [I18n.default_locale]
+              )
+              digest = component.cache_digest(finder: finder, format: format)
+              digests[format] = digest if retain_digests
             end
+
+            component.__vc_compiler.precompiled_digests = digests.freeze if retain_digests
           end
         end
       end
 
       private
+
+      def default_lookup?(finder)
+        return I18n.locale == I18n.default_locale unless finder
+
+        finder.variants.empty? &&
+          finder.locale == I18n.default_locale &&
+          finder.view_paths == ActionController::Base.view_paths
+      end
 
       # Component references and receiverless render calls, split into those
       # that render a component directly and the rest.

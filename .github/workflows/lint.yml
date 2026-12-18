@@ -41,10 +41,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         persist-credentials: false
-    - uses: avto-dev/markdown-lint@04d43ee9191307b50935a753da3b775ab695eceb # v1
+    - uses: DavidAnson/markdownlint-cli2-action@992badcdf24e3b8eb7e87ff9287fe931bcb00c6e # v20
       with:
-        config: '.github/lint/markdown.json'
-        args: 'docs/**/*.md'
+        config: '.github/lint/markdown.markdownlint-cli2.jsonc'
+        globs: 'docs/**/*.md'
   changedfiles:
     runs-on: ubuntu-latest
     # Map a step output to a job output
@@ -69,6 +69,11 @@ jobs:
     # require the first job to have ran
     needs: changedfiles
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check changelog author formatting
+        run: ruby script/check_changelog_authors.rb
       - name: echo changed files
         env:
           ALL_FILES: ${{ needs.changedfiles.outputs.all }}
@@ -105,7 +110,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup Ruby
-      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
       with:
         ruby-version: 4.0
     - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
@@ -141,7 +146,7 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
     - name: Setup Ruby
-      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
       with:
         ruby-version: 4.0
         bundler-cache: true
@@ -154,7 +159,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Setup Ruby
-      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1
+      uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
       with:
         ruby-version: 4.0
         bundler-cache: true

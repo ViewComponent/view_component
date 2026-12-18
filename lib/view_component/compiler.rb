@@ -8,6 +8,9 @@ module ViewComponent
     # * false(a non-blocking mode, default in Rails production mode)
     class_attribute :__vc_development_mode, default: false
 
+    attr_accessor :precompiled_digests
+    attr_reader :templates
+
     def initialize(component)
       @component = component
       @lock = Mutex.new
@@ -26,29 +29,24 @@ module ViewComponent
         # early exit
         return if compiled? && !force
 
-        reset_templates
+        entry = PrecompiledTemplateCache.fetch(@component) if !force && defined?(PrecompiledTemplateCache)
+        prepare_templates(entry&.fetch("template_paths"), raise_errors)
 
-        gather_templates
+        if entry
+          PrecompiledTemplateCache.load(@component, entry)
+          @templates.each { |template| template.compile_to_component if template.inline_call? }
+        else
+          if template_errors.present?
+            raise TemplateError.new(template_errors) if raise_errors
 
-        if (self.class.__vc_development_mode || !@component.superclass.__vc_compiled?) &&
-            @templates.any?(&:requires_compiled_superclass?)
-          @component.superclass.__vc_compile(raise_errors: raise_errors)
-          @templates = nil
-          gather_templates
-        end
+            # this return is load bearing, and prevents the component from being considered "compiled?"
+            return false
+          end
 
-        if template_errors.present?
-          raise TemplateError.new(template_errors) if raise_errors
-
-          # this return is load bearing, and prevents the component from being considered "compiled?"
-          return false
-        end
-
-        @component.__vc_build_collection_arguments
-
-        if raise_errors
-          @component.__vc_validate_initialization_parameters!
-          @component.__vc_validate_collection_parameter!
+          @component.__vc_build_collection_arguments
+          validate! if raise_errors
+          @templates.each(&:compile_to_component)
+          @component.__vc_build_i18n_backend
         end
 
         define_render_template_for
@@ -56,12 +54,16 @@ module ViewComponent
         @component.__vc_cache_output = @component.__vc_caches_output?
 
         @component.__vc_register_default_slots
-        @component.__vc_build_i18n_backend
 
         CompileCache.register(@component)
 
         @component.after_compile
       end
+    end
+
+    def validate!
+      @component.__vc_validate_initialization_parameters!
+      @component.__vc_validate_collection_parameter!
     end
 
     # @param requested_details [ActionView::TemplateDetails::Requested] i.e. locales, formats, variants
@@ -96,7 +98,17 @@ module ViewComponent
 
     private
 
-    attr_reader :templates
+    def prepare_templates(paths, raise_errors)
+      reset_templates
+      @precompiled_digests = nil
+      gather_templates(paths)
+      return unless self.class.__vc_development_mode || !@component.superclass.__vc_compiled?
+      return unless @templates.any?(&:requires_compiled_superclass?)
+
+      @component.superclass.__vc_compile(raise_errors: raise_errors)
+      @templates = nil
+      gather_templates(paths)
+    end
 
     def reset_templates
       @templates&.each do |template|
@@ -115,10 +127,6 @@ module ViewComponent
     end
 
     def define_render_template_for
-      @templates.each do |template|
-        template.compile_to_component
-      end
-
       @component.silence_redefinition_of_method(:render_template_for)
 
       # Keep template references local to this method's owner, including when
@@ -237,7 +245,7 @@ module ViewComponent
       end
     end
 
-    def gather_templates
+    def gather_templates(sidecar_paths = nil)
       @templates ||= if @component.__vc_inline_template.present?
         [
           Template::Inline.new(
@@ -247,10 +255,9 @@ module ViewComponent
         ]
       else
         path_parser = CompileCache.path_parser
-        templates = @component
-          .__vc_sidecar_files(
-            ActionView::Template::Handlers.extensions
-          )
+        sidecar_paths ||= @component.__vc_sidecar_files(ActionView::Template::Handlers.extensions)
+
+        templates = sidecar_paths
           .map do |path|
             details = path_parser.parse(path).details
             Template::File.new(component: @component, path: path, details: details)

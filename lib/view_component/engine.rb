@@ -10,6 +10,10 @@ module ViewComponent
   class Engine < Rails::Engine
     config.view_component = ViewComponent::Config.current
 
+    rake_tasks do
+      load File.expand_path("../tasks/view_component.rake", __dir__)
+    end
+
     initializer "view_component.cache_digest" do
       ViewComponent::CacheDigest.install!
     end
@@ -33,6 +37,11 @@ module ViewComponent
           options.previews.paths << "#{Rails.root}/test/components/previews"
         end
       end
+    end
+
+    initializer "view_component.precompiled_template_cache" do |app|
+      require "view_component/precompiled_template_cache" if app.config.eager_load && app.config.cache_classes
+
     end
 
     initializer "view_component.enable_instrumentation" do |app|
@@ -98,20 +107,11 @@ module ViewComponent
 
     initializer "view_component.eager_load_actions" do
       ActiveSupport.on_load(:after_initialize) do
-        if Rails.application.config.eager_load
-          ActiveSupport::Notifications.instrument("compile.view_component") do
-            CompileCache.with_sidecar_files_cache do
-              components = ViewComponent::Base.descendants.reject(&:anonymous?)
+        next unless Rails.application.config.eager_load
+        next if defined?(PrecompiledTemplateCache) && PrecompiledTemplateCache.building?
 
-              ViewComponent::CacheDigest.retaining_compiled_sources do
-                components.each(&:__vc_compile)
-
-                if ActionView::Base.cache_template_loading
-                  ViewComponent::CacheDigest.precompute!(components.select(&:__vc_compiled?))
-                end
-              end
-            end
-          end
+        CompileCache.eager_load do |components|
+          CacheDigest.precompute!(components) if ActionView::Base.cache_template_loading
         end
       end
     end

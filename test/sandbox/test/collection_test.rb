@@ -22,6 +22,16 @@ module ViewComponent
       end
     end
 
+    class OutputComponent < ViewComponent::Base
+      def initialize(output:)
+        @output = output
+      end
+
+      def render_in(...)
+        @output
+      end
+    end
+
     def setup
       @products = [Product.new(name: "Radio clock"), Product.new(name: "Mints")]
       @collection = ProductComponent.with_collection(@products, notice: "secondhand")
@@ -54,6 +64,14 @@ module ViewComponent
     def test_supports_collection_with_spacer_component
       render_inline(ProductComponent.with_collection(@products, spacer_component: SpacerComponent.new))
       assert_selector("hr", count: 1)
+    end
+
+    def test_collection_escapes_strings_and_flattens_custom_render_results
+      items = ["<b>safe</b>".html_safe, "<tag>", [nil, ["&", "<br>".html_safe]]]
+      output = OutputComponent.with_collection(items).render_in(vc_test_controller.view_context)
+
+      assert_equal("<b>safe</b>&lt;tag&gt;&amp;<br>", output)
+      assert_predicate(output, :html_safe?)
     end
 
     def test_collection_escapes_html_unsafe_around_render_output

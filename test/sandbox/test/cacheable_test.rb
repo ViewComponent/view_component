@@ -1571,7 +1571,7 @@ class CacheableTest < ViewComponent::TestCase
     expected = CacheableParentComponent.cache_digest
     clear_digest_cache
 
-    ViewComponent::CacheDigest.precompute!(components)
+    ViewComponent::CacheDigest.precompute!(components, retain_digests: true)
 
     assert_equal(
       ViewComponent::CacheDigest::Resolver.instance.source_for(CacheableChildComponent),
@@ -1585,11 +1585,17 @@ class CacheableTest < ViewComponent::TestCase
     # Rebuilding the tree uses the stored sources rather than the files on disk.
     clear_digest_cache
     File.stub(:read, -> (*) { flunk("read a source file") }) do
-      assert_equal(expected, CacheableParentComponent.cache_digest)
+      ViewComponent::CacheDigest.stub(:default_finder, -> (*) { flunk("recomputed a precompiled digest") }) do
+        assert_equal(expected, CacheableParentComponent.cache_digest)
+      end
     end
 
   ensure
-    components.each { |component| component.__vc_cache_digest_source = nil }
+    components.each do |component|
+      component.__vc_cache_digest_source = nil
+      component.__vc_compiler.precompiled_digests = nil
+    end
+
     clear_digest_cache
   end
 

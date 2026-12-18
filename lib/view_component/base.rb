@@ -925,6 +925,16 @@ module ViewComponent
         )
       end
 
+      # @private
+      def __vc_precompiled_collection_arguments
+        __vc_collection_arguments
+      end
+
+      # @private
+      def __vc_load_precompiled_collection_arguments(arguments)
+        @__vc_collection_arguments = Ractor.make_shareable(arguments)
+      end
+
       private
 
       def __vc_collection_arguments

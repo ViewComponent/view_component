@@ -12,15 +12,20 @@ module ViewComponent
 
     delegate :size, to: :@collection
 
-    EMPTY_SPACER = "".html_safe.freeze
-    private_constant :EMPTY_SPACER
-
     def render_in(view_context, **_, &block)
       rendered = components.map! do |component|
         component.render_in(view_context, &block)
       end
 
-      safe_join(rendered, rendered_spacer(view_context))
+      return safe_join(rendered, rendered_spacer(view_context)) if @spacer_component
+
+      # OutputBuffer escapes strings without safe_join's extra flattened array.
+      buffer = ActionView::OutputBuffer.new
+      rendered.each do |item|
+        buffer << (item.is_a?(String) ? item : safe_join([item], ""))
+      end
+
+      buffer.to_s
     end
 
     def each(&block)
@@ -77,8 +82,6 @@ module ViewComponent
 
     # Keep the caller's spacer unrendered, including its nested slot components.
     def rendered_spacer(view_context)
-      return EMPTY_SPACER unless @spacer_component
-
       spacer = @spacer_component.is_a?(Base) ? @spacer_component.__vc_dup_for_render : @spacer_component.dup
       spacer.render_in(view_context)
     end

@@ -72,6 +72,12 @@ module ViewComponent
         end
       end
 
+      def __vc_load_translations(translations)
+        self.__vc_i18n_backend = if translations
+          I18nBackend.new(scope: __vc_i18n_scope, translations: translations)
+        end
+      end
+
       def __vc_i18n_key(key, scope = nil)
         scope = scope.join(".") if scope.is_a?(Array)
         key = key&.to_s unless key.is_a?(String)
@@ -105,14 +111,19 @@ module ViewComponent
     class I18nBackend < ::I18n::Backend::Simple
       EMPTY_HASH = {}.freeze
 
-      def initialize(scope:, load_paths:)
+      def initialize(scope:, load_paths: [], translations: nil)
         @__vc_i18n_scope = scope.split(".").map(&:to_sym)
         @__vc_load_paths = load_paths
+        @__vc_preloaded_translations = translations
       end
 
       # Ensure the Simple backend won't load paths from ::I18n.load_path
       def load_translations
-        super(@__vc_load_paths)
+        if @__vc_preloaded_translations
+          translations.merge!(@__vc_preloaded_translations)
+        else
+          super(@__vc_load_paths)
+        end
       end
 
       def scope_data(data)
