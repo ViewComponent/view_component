@@ -7,7 +7,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: 115109a1adb9002a59ae366411a87c57b0f4583d
+  revision: e7063f0f8729aeb14b2dc10d03f2601d35e90e08
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -161,7 +161,7 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     crass (1.0.10)
-    cruise (0.3.0)
+    cruise (0.3.1)
     csv (3.3.7)
     cuprite (1.0)
       capybara (~> 3.0)
@@ -234,7 +234,7 @@ GEM
     minitest-mock (5.27.0)
     minitest-strict (1.0.1)
       minitest (>= 5.21, < 7)
-    net-imap (0.6.9)
+    net-imap (0.7.0)
       date
       net-protocol
     net-pop (0.1.2)
