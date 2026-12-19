@@ -122,14 +122,14 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     crass (1.0.10)
-    cruise (0.3.0)
-    cruise (0.3.0-aarch64-linux-gnu)
-    cruise (0.3.0-aarch64-linux-musl)
-    cruise (0.3.0-arm-linux-gnu)
-    cruise (0.3.0-arm64-darwin)
-    cruise (0.3.0-x86_64-darwin)
-    cruise (0.3.0-x86_64-linux-gnu)
-    cruise (0.3.0-x86_64-linux-musl)
+    cruise (0.3.1)
+    cruise (0.3.1-aarch64-linux-gnu)
+    cruise (0.3.1-aarch64-linux-musl)
+    cruise (0.3.1-arm-linux-gnu)
+    cruise (0.3.1-arm64-darwin)
+    cruise (0.3.1-x86_64-darwin)
+    cruise (0.3.1-x86_64-linux-gnu)
+    cruise (0.3.1-x86_64-linux-musl)
     csv (3.3.7)
     cuprite (1.0)
       capybara (~> 3.0)
@@ -215,7 +215,7 @@ GEM
     minitest-mock (5.27.0)
     minitest-strict (1.0.1)
       minitest (>= 5.21, < 7)
-    net-imap (0.6.9)
+    net-imap (0.7.0)
       date
       net-protocol
     net-pop (0.1.2)
@@ -528,14 +528,14 @@ CHECKSUMS
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
   crass (1.0.10) sha256=2265b74cc2ed5ebce23a0253fc51041ed37049bd48ad9669d330fd1b036306f1
-  cruise (0.3.0) sha256=db75b7c589d1746965708bb82433591647ee32d77690fe7c42582352e0851e43
-  cruise (0.3.0-aarch64-linux-gnu) sha256=99c96550a7d2e740212978770d3867837371de335cd866e4755abd34b8428838
-  cruise (0.3.0-aarch64-linux-musl) sha256=a23e5c415f491a3480eff71f1a07692d7fc1bac39a316c04fb3726faec620d87
-  cruise (0.3.0-arm-linux-gnu) sha256=c266461d7ab6422afd8f3504d9b67ebc0db2c2116750d2b4eb32c7103bf42d3e
-  cruise (0.3.0-arm64-darwin) sha256=6bb8bbef2ab7b4103849e1809435aa1922d07ec5e2c766a525626c41682ab5ff
-  cruise (0.3.0-x86_64-darwin) sha256=5dcf048c20cfcaf208cdcdd6ddfd4410acb431ff18a84bd7441bba0c8b8d6b83
-  cruise (0.3.0-x86_64-linux-gnu) sha256=a7bdd7c72307a450a9d37f3c7a90c118230ea6122663b32b8c8e52cad32adfa8
-  cruise (0.3.0-x86_64-linux-musl) sha256=54ed6809f1d476bf99a3043bc256cca0efed8bbc9df93a55f4e49eac2bbcb7f4
+  cruise (0.3.1) sha256=356e4f327fab7a9715539598dd94d600fa83f2aebf0773e3208ba156263929a3
+  cruise (0.3.1-aarch64-linux-gnu) sha256=395a032d4442103a92540d00d2e0ec6ac5f6e7c7e8b3f3a959e4b6af37729430
+  cruise (0.3.1-aarch64-linux-musl) sha256=cf22790aba5c72d28cf5b3fee0ac1e2984b196c47c7c7265c67f619367fa6bb9
+  cruise (0.3.1-arm-linux-gnu) sha256=ca670270560c59fc8ad312211e62dc30c63d6c72d25766969e5cab16def7c49b
+  cruise (0.3.1-arm64-darwin) sha256=e1558db5de3fe416d5058e8330fae338e696d4434a3375e3e393a5581021bcb4
+  cruise (0.3.1-x86_64-darwin) sha256=11bfa588532d9b419826075ceff71d7706c2607e5b274170c548e51a6be9627e
+  cruise (0.3.1-x86_64-linux-gnu) sha256=9907dc9e00dd30fa21dd94696fd2d4e406e594df33dc1ceea24ab623cab3bdf7
+  cruise (0.3.1-x86_64-linux-musl) sha256=bf4f302cee29fdde8261b1bbd5def6a3faedb1c816929e8d4d33ee12b401f45d
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
   cuprite (1.0) sha256=f885cd18364a120374766da4a5fa19b33aaddd520728c1b907e9c8d4f0e7224d
   date (3.7.1) sha256=43ee12d968755d823e88b146f226e4d82895988d213aeb3bba7b2583b5e9ded7
@@ -584,7 +584,7 @@ CHECKSUMS
   minitest-memory (1.1.1) sha256=45629f007ae4b06e30d75a0328581cb31f75bd5d38cfe3ce9aa9b00ceddb5dfa
   minitest-mock (5.27.0) sha256=7040ed7185417a966920987eaa6eaf1be4ea1fc5b25bb03ff4703f98564a55b0
   minitest-strict (1.0.1) sha256=5bf179ed48c21013575cc00506be3fd6ceec8529636ce6897468f9574004ae06
-  net-imap (0.6.9) sha256=1972c1ea679fd01b6fe340163ddfb5706ea75f57e3c7f207b94d6c3cf00950bc
+  net-imap (0.7.0) sha256=9ae3951a7a293678b7270496024354c8aae77e1040a2bc78f7245439fe35c5f7
   net-pop (0.1.2) sha256=848b4e982013c15b2f0382792268763b748cce91c9e91e36b0f27ed26420dff3
   net-protocol (0.4.0) sha256=f9f90c8c6f64794a45160bf422177a336db12809de3beeeaa26b88fcd2e8c853
   net-smtp (0.5.2) sha256=35103cc04d6b2d94632f9928ede07483c24b70b9c0db1f231fea43909b678f3c
