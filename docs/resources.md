@@ -15,6 +15,7 @@ _Is this page missing a link? Open a PR!_
 - [Polaris ViewComponents](https://github.com/baoagency/polaris_view_components)
 - [Rails Designer](https://railsdesigner.com/)
 - [Flowbite Components](https://flowbite-components.substancelab.com)
+- [Paymos ViewComponents](https://github.com/Paymos-labs/view_component-paymos) — crypto checkout buttons, invoice status badges, payment cards, and webhook middleware for [Paymos](https://paymos.io/)
 
 ## Frameworks using ViewComponent
 
