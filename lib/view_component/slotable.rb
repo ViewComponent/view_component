@@ -167,6 +167,8 @@ module ViewComponent
               if args.respond_to?(:to_hash)
                 __vc_set_slot(slot_name, nil, **args, &block)
               else
+                # Only Arrays hold several arguments. A splat would also expand a Struct or a Time.
+                args = [args] unless args.nil? || args.respond_to?(:to_ary)
                 __vc_set_slot(slot_name, nil, *args, &block)
               end
             end

@@ -258,6 +258,48 @@ class SlotableTest < ViewComponent::TestCase
     assert_selector(".item.normal", count: 2)
   end
 
+  def test_slot_with_collection_passes_items_that_respond_to_to_a_as_one_argument
+    link_class = Struct.new(:name, :href)
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name = "TemporaryComponent"
+
+      renders_many :links, ->(link) { link_to(link.name, link.href) }
+      renders_many :dates, ->(time) { content_tag(:time, time.year) }
+
+      def call
+        safe_join(links + dates)
+      end
+    end
+
+    render_inline(component_class.new) do |component|
+      component.with_links([link_class.new("Home", "/"), link_class.new("About", "/about")])
+      component.with_dates([Time.utc(2026, 1, 2)])
+    end
+
+    assert_selector("a[href='/']", text: "Home")
+    assert_selector("a[href='/about']", text: "About")
+    assert_selector("time", text: "2026")
+  end
+
+  def test_slot_with_collection_passes_array_and_nil_items_as_argument_lists
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name = "TemporaryComponent"
+
+      renders_many :links, ->(name = "Home", href = "/") { link_to(name, href) }
+
+      def call
+        safe_join(links)
+      end
+    end
+
+    render_inline(component_class.new) do |component|
+      component.with_links([["About", "/about"], nil])
+    end
+
+    assert_selector("a[href='/about']", text: "About")
+    assert_selector("a[href='/']", text: "Home")
+  end
+
   def test_slot_with_collection_returns_slots
     render_inline(SlotsDelegateComponent.new) do |component|
       component
