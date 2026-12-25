@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Fix plural slot setters splitting a `Struct` or `Time` in the collection into several arguments.
+
+    *Vikash Agarwal*
+
 * Retry transient Chrome download failures in Primer ViewComponents compatibility CI.
 
 * Reduce allocations when setting slots: slot setters forward their arguments instead of collecting them into an Array and a Hash.
