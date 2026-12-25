@@ -263,8 +263,8 @@ class SlotableTest < ViewComponent::TestCase
     component_class = Class.new(ViewComponent::Base) do
       def self.name = "TemporaryComponent"
 
-      renders_many :links, ->(link) { link_to(link.name, link.href) }
-      renders_many :dates, ->(time) { content_tag(:time, time.year) }
+      renders_many(:links, -> (link) { link_to(link.name, link.href) })
+      renders_many(:dates, -> (time) { content_tag(:time, time.year) })
 
       def call
         safe_join(links + dates)
@@ -285,7 +285,7 @@ class SlotableTest < ViewComponent::TestCase
     component_class = Class.new(ViewComponent::Base) do
       def self.name = "TemporaryComponent"
 
-      renders_many :links, ->(name = "Home", href = "/") { link_to(name, href) }
+      renders_many(:links, -> (name = "Home", href = "/") { link_to(name, href) })
 
       def call
         safe_join(links)
