@@ -81,6 +81,33 @@ module ViewComponent
       filtered_templates
     end
 
+    # @private
+    # Rendering only needs the first match. Defer building sort keys until a
+    # second template matches, as most requests use the default template.
+    def find_template_for(requested_details)
+      best = best_key = nil
+      @templates.each do |template|
+        next unless template.details.matches?(requested_details)
+
+        unless best
+          best = template
+          next
+        end
+
+        best_key ||= best.details.sort_key_for(requested_details)
+        key = template.details.sort_key_for(requested_details)
+        order = key <=> best_key
+        # Preserve the full sort's tie handling (e.g. variants: :any).
+        return find_templates_for(requested_details).first if order.zero?
+        next if order.positive?
+
+        best = template
+        best_key = key
+      end
+
+      best
+    end
+
     # Formats the component has templates for. Inline templates and `#call`
     # methods have no format of their own and render as HTML.
     #
@@ -141,7 +168,7 @@ module ViewComponent
           end
           .join("\n")
         body = <<~RUBY
-          @current_template = COMPILER.find_templates_for(details).first
+          @current_template = COMPILER.find_template_for(details)
           case @current_template
           #{calls}
           else
