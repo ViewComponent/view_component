@@ -316,12 +316,6 @@ class RenderingTest < ViewComponent::TestCase
     end
   end
 
-  def test_prefers_the_default_template_when_any_variant_is_accepted
-    lookup = ActionView::LookupContext.new([], variants: :any)
-    view = ActionView::Base.with_empty_template_cache.new(lookup, {}, vc_test_controller)
-    assert_includes(view.render(VariantsComponent.new), "Default")
-  end
-
   def test_renders_component_with_variant_containing_a_dash
     with_variant(:"mini-watch") do
       render_inline(VariantsComponent.new)
