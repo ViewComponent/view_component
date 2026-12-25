@@ -440,8 +440,12 @@ module ViewComponent
       # 2. Since we have to pass block content to components when calling
       # `render`, evaluating the block here would require us to call
       # `view_context.capture` twice, which is slower
-      if block
-        slot.__vc_content_block = block
+      #
+      # Read the block parameter once: reading it again after materializing the
+      # Proc makes YJIT exit to the interpreter.
+      content_block = block
+      if content_block
+        slot.__vc_content_block = content_block
         # Capture the virtual path at the time the block is defined, so that
         # translations resolve relative to where the block was created, not where it's rendered
         captured_block_virtual_path = view_context.instance_variable_get(:@virtual_path)
@@ -463,12 +467,8 @@ module ViewComponent
         # current component. This is necessary to allow the lambda to access helper
         # methods like `content_tag` as well as parent component state.
         renderable_function = slot_definition[:renderable_function]
-        renderable_value = if block
-          renderable_function.bind_call(self, *, **) do |*rargs|
-            with_captured_virtual_path(captured_block_virtual_path) do
-              view_context.capture(*rargs, &block)
-            end
-          end
+        renderable_value = if content_block
+          __vc_call_slot_function(renderable_function, content_block, captured_block_virtual_path, *, **)
         else
           renderable_function.bind_call(self, *, **)
         end
@@ -491,6 +491,16 @@ module ViewComponent
       end
 
       slot
+    end
+
+    # Kept out of `#__vc_set_slot`: creating the block there moves that method's
+    # environment to the heap, which can make YJIT exit on every later slot setter call.
+    def __vc_call_slot_function(renderable_function, content_block, virtual_path, *, **)
+      renderable_function.bind_call(self, *, **) do |*rargs|
+        with_captured_virtual_path(virtual_path) do
+          view_context.capture(*rargs, &content_block)
+        end
+      end
     end
 
     def __vc_set_polymorphic_slot(slot_name, poly_type = nil, *, **, &block)
