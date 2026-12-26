@@ -97,7 +97,7 @@ module ViewComponent
           end
 
           define_method(:"with_#{slot_name}_content") do |content|
-            send(setter_method_name) { content.to_s }
+            send(setter_method_name, &Slot::ContentBlock.new { content.to_s })
 
             self
           end
@@ -157,7 +157,7 @@ module ViewComponent
           __vc_define_slot_setter(setter_method_name, :__vc_set_slot, slot_name, nil)
 
           define_method(:"with_#{singular_name}_content") do |content|
-            send(setter_method_name) { content.to_s }
+            send(setter_method_name, &Slot::ContentBlock.new { content.to_s })
 
             self
           end
@@ -267,7 +267,7 @@ module ViewComponent
           __vc_define_slot_setter(setter_method_name, :__vc_set_polymorphic_slot, slot_name, poly_type)
 
           define_method(:"with_#{poly_slot_name}_content") do |content|
-            send(setter_method_name) { content.to_s }
+            send(setter_method_name, &Slot::ContentBlock.new { content.to_s })
 
             self
           end
@@ -463,7 +463,9 @@ module ViewComponent
         # current component. This is necessary to allow the lambda to access helper
         # methods like `content_tag` as well as parent component state.
         renderable_function = slot_definition[:renderable_function]
-        renderable_value = if block
+        renderable_value = if block.is_a?(Slot::ContentBlock)
+          renderable_function.bind_call(self, *, **) { ERB::Util.html_escape(block.call) }
+        elsif block
           renderable_function.bind_call(self, *, **) do |*rargs|
             with_captured_virtual_path(captured_block_virtual_path) do
               view_context.capture(*rargs, &block)

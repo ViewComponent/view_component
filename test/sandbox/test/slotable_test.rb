@@ -138,6 +138,59 @@ class SlotableTest < ViewComponent::TestCase
     assert_selector(".tab", text: "Tab A")
   end
 
+  def test_with_slot_content_helper_sets_lambda_slots_using_their_block
+    render_inline(LambdaSlotInnerComponent.new.with_aside_content("<My aside>"))
+
+    assert_selector(".lambda-slot-aside", text: "<My aside>", exact_text: true)
+  end
+
+  def test_with_slot_content_helper_escapes_content_for_lambda_slots_calling_their_block
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name
+        "BlockCallingSlotComponent"
+      end
+
+      renders_one(:title, -> (&block) { block.call })
+
+      def call
+        title.to_s
+      end
+    end
+
+    render_inline(component_class.new.with_title_content("<b>Title</b>"))
+
+    assert_text("<b>Title</b>")
+    assert_no_selector("b")
+  end
+
+  def test_with_slot_content_helper_passes_unescaped_content_to_component_slots
+    title_class = Class.new(ViewComponent::Base) do
+      def self.name
+        "BlockCallingTitleComponent"
+      end
+
+      def render_in(_view_context, **, &block)
+        CGI.escapeHTML(block.call).html_safe
+      end
+    end
+
+    component_class = Class.new(ViewComponent::Base) do
+      def self.name
+        "ComponentSlotComponent"
+      end
+
+      renders_one(:title, title_class)
+
+      def call
+        title.to_s
+      end
+    end
+
+    render_inline(component_class.new.with_title_content("Q & A"))
+
+    assert_text("Q & A", exact: true)
+  end
+
   def test_renders_slots_template_raise_with_unknown_slot
     assert_raises(NoMethodError) do
       render_inline(SlotsComponent.new) do |component|

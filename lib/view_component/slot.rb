@@ -6,6 +6,14 @@ module ViewComponent
   class Slot
     include ViewComponent::WithContentHelper
 
+    # Block given to slots by `#with_SLOT_NAME_content`. It returns its content
+    # instead of writing to a template's output buffer, so unlike other blocks,
+    # lambda slots can call it before the component renders.
+    #
+    # @private
+    class ContentBlock < Proc
+    end
+
     attr_writer :__vc_component_instance, :__vc_content_block, :__vc_content, :__vc_content_block_virtual_path
 
     def initialize(parent)
