@@ -66,19 +66,12 @@ module ViewComponent
 
     # @param requested_details [ActionView::TemplateDetails::Requested] i.e. locales, formats, variants
     #
-    # @return all matching compiled templates, in priority order based on the requested details from LookupContext
-    def find_templates_for(requested_details)
-      filtered_templates = @templates.select do |template|
-        template.details.matches?(requested_details)
-      end
+    # @return the matching compiled template with the highest priority for the requested details from LookupContext
+    def find_template_for(requested_details)
+      matches = @templates.select { |template| template.details.matches?(requested_details) }
+      return matches.first if matches.size < 2
 
-      if filtered_templates.count > 1
-        filtered_templates.sort_by! do |template|
-          template.details.sort_key_for(requested_details)
-        end
-      end
-
-      filtered_templates
+      matches.min_by { |template| template.details.sort_key_for(requested_details) }
     end
 
     # Formats the component has templates for. Inline templates and `#call`
@@ -141,7 +134,7 @@ module ViewComponent
           end
           .join("\n")
         body = <<~RUBY
-          @current_template = COMPILER.find_templates_for(details).first
+          @current_template = COMPILER.find_template_for(details)
           case @current_template
           #{calls}
           else

@@ -10,6 +10,10 @@ nav_order: 6
 
 ## main
 
+* Reduce allocations when selecting a template for components with multiple variants or formats.
+
+    *Clément Joubert*
+
 * Retry transient Chrome download failures in Primer ViewComponents compatibility CI.
 
 * Reduce allocations when setting slots: slot setters forward their arguments instead of collecting them into an Array and a Hash.

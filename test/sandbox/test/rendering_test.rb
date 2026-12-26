@@ -304,6 +304,18 @@ class RenderingTest < ViewComponent::TestCase
     end
   end
 
+  def test_prefers_the_first_requested_variant_when_both_exist
+    with_variant(:tablet, :phone) do
+      render_inline(VariantsComponent.new)
+      assert_text("Tablet")
+    end
+
+    with_variant(:phone, :tablet) do
+      render_inline(VariantsComponent.new)
+      assert_text("Phone")
+    end
+  end
+
   def test_renders_component_with_variant_containing_a_dash
     with_variant(:"mini-watch") do
       render_inline(VariantsComponent.new)
